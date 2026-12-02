@@ -54,12 +54,12 @@ public class WndCaseOpening extends Window {
 	private static final int STRIDE		= CaseSlot.SIZE + GAP;
 
 	//spin tuning, in UI pixels / seconds
-	private static final float MAX_SPEED	= 1500f;
-	private static final float ACCELERATION	= 4500f;
-	private static final float MIN_DECEL	= 500f; //slowest allowed stop, keeps the deceleration from dragging on
+	private static final float MAX_SPEED	= 550f;
+	private static final float ACCELERATION	= 1600f;
+	private static final float MIN_DECEL	= 220f; //slowest allowed stop, keeps the deceleration from dragging on
 
-	private static final int TARGET_MIN	= 100; //in strip slots
-	private static final int TARGET_MAX	= 140;
+	private static final int TARGET_MIN	= 38; //in strip slots
+	private static final int TARGET_MAX	= 50;
 
 	private final HextechCasePool pool;
 
@@ -263,7 +263,7 @@ public class WndCaseOpening extends Window {
 				offset += speed * dt;
 				if (speed >= MAX_SPEED) {
 					state = State.COAST;
-					coastLeft = Random.Float( 0.5f, 1.2f );
+					coastLeft = Random.Float( 0.4f, 0.8f );
 				}
 				break;
 
@@ -353,8 +353,34 @@ public class WndCaseOpening extends Window {
 		btnStart.enable( true );
 	}
 
+	private boolean isSpinning() {
+		return state == State.ACCEL || state == State.COAST || state == State.DECEL;
+	}
+
+	//jumps straight to the end of the spin, without running the rest of the animation
+	private void finishImmediately() {
+		if (isSpinning()) {
+			state = State.DONE;
+			offset = targetOffset;
+			speed = 0;
+			rewardDelay = 0;
+		}
+	}
+
+	@Override
+	public void onBackPressed() {
+		finishImmediately();
+		super.onBackPressed();
+	}
+
 	@Override
 	public void destroy() {
+		//closing the window must never eat a drop: hand the item over before the window goes away
+		finishImmediately();
+		if (winner != null) {
+			giveReward();
+		}
+
 		super.destroy();
 		Camera.remove( stripCam );
 	}
