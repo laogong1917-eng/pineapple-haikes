@@ -49,6 +49,7 @@ public class CaseBot {
 
 	private static boolean pending = false;
 	private static boolean started = false;
+	private static int botSlot = -1;
 	private static boolean finished = false;
 
 	private static int fastSpins = 0;
@@ -85,9 +86,15 @@ public class CaseBot {
 
 		log( "starting a new run" );
 
-		GamesInProgress.selectedClass = HeroClass.WARRIOR;
 		int slot = GamesInProgress.firstEmpty();
-		GamesInProgress.curSlot = slot == -1 ? 4 : slot;
+		if (slot == -1) {
+			log( "all save slots are full, refusing to start a test run" );
+			return;
+		}
+
+		GamesInProgress.selectedClass = HeroClass.WARRIOR;
+		botSlot = slot;
+		GamesInProgress.curSlot = slot;
 
 		Dungeon.hero = null;
 		Dungeon.daily = Dungeon.dailyReplay = false;
@@ -148,7 +155,12 @@ public class CaseBot {
 
 		if (flag( "spd.casebot.exit" )) {
 			log( "exiting" );
-			Gdx.app.exit();
+
+			//remove the throwaway test run and skip the usual shutdown save
+			if (botSlot != -1) {
+				Dungeon.deleteGame( botSlot, true );
+			}
+			System.exit( 0 );
 		}
 	}
 
