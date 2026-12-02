@@ -29,15 +29,14 @@ import com.shatteredpixel.shatteredpixeldungeon.items.hextech.HextechCasePool;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CaseSlot;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
-import com.watabou.gltextures.TextureCache;
+import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
-import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
@@ -65,9 +64,10 @@ public class WndCaseOpening extends Window {
 	private static final int BTN_H		= 18;
 	private static final int STRIDE		= CaseSlot.SIZE + 8;
 
-	private static final int PANEL_COLOR	= 0xFF14151A;
-	private static final int ACCENT_COLOR	= 0xFFC79A3C;
-	private static final int HINT_COLOR		= 0xFF8A9099;
+	private static final int PANEL_COLOR	= 0xFF070C12;
+	private static final int ACCENT_COLOR	= 0xFF25E6FF;
+	private static final int ACCENT_DIM	= 0x5525E6FF;
+	private static final int HINT_COLOR		= 0xFF7FB6C6;
 
 	//spin tuning, in UI pixels / seconds
 	private static final float MAX_SPEED	= 550f;
@@ -85,7 +85,7 @@ public class WndCaseOpening extends Window {
 	private Group strip;
 	private final ArrayList<CaseSlot> slots = new ArrayList<>();
 	private ColorBlock marker;
-	private RedButton btnStart;
+	private StyledButton btnStart;
 	private RenderedTextBlock result;
 
 	//items shown by the strip, generated lazily as the strip is scrolled through
@@ -131,8 +131,29 @@ public class WndCaseOpening extends Window {
 		panel.y = 4;
 		add( panel );
 
+		//thin neon border around the panel
+		ColorBlock borderTop = new ColorBlock( width - 8, 1, ACCENT_DIM );
+		borderTop.x = 4;
+		borderTop.y = 4;
+		add( borderTop );
+
+		ColorBlock borderBottom = new ColorBlock( width - 8, 1, ACCENT_DIM );
+		borderBottom.x = 4;
+		borderBottom.y = height - 5;
+		add( borderBottom );
+
+		ColorBlock borderLeft = new ColorBlock( 1, height - 10, ACCENT_DIM );
+		borderLeft.x = 4;
+		borderLeft.y = 5;
+		add( borderLeft );
+
+		ColorBlock borderRight = new ColorBlock( 1, height - 10, ACCENT_DIM );
+		borderRight.x = width - 5;
+		borderRight.y = 5;
+		add( borderRight );
+
 		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get( this, "title" ), 10 );
-		title.hardlight( TITLE_COLOR );
+		title.hardlight( ACCENT_COLOR );
 		title.setPos( (width - title.width())/2f, 2 );
 		PixelScene.align( title );
 		add( title );
@@ -143,14 +164,14 @@ public class WndCaseOpening extends Window {
 		PixelScene.align( subtitle );
 		add( subtitle );
 
-		ColorBlock accent = new ColorBlock( width - 24, 1, ACCENT_COLOR );
+		ColorBlock accent = new ColorBlock( width - 24, 2, ACCENT_COLOR );
 		accent.x = 12;
 		accent.y = TITLE_H - 6;
 		add( accent );
 
 		//thin gold line marking the centre of the case; drawn behind the slots,
 		//so it only shows in the margins above and below the item row
-		marker = new ColorBlock( 2, VIEW_H, 0xFFFFC24A );
+		marker = new ColorBlock( 2, VIEW_H, ACCENT_COLOR );
 		marker.x = MARGIN + viewW/2f - 1;
 		marker.y = TITLE_H;
 		add( marker );
@@ -173,30 +194,17 @@ public class WndCaseOpening extends Window {
 			slots.add( slot );
 		}
 
-		//fade the strip out at both edges, so items don't pop in and out
-		int fadeW = 26;
-		Image fadeLeft = new Image( TextureCache.createGradient( 0x0014151A, 0xF014151A ) );
-		fadeLeft.scale.set( fadeW/2f, VIEW_H );
-		fadeLeft.x = MARGIN;
-		fadeLeft.y = TITLE_H;
-		add( fadeLeft );
-
-		Image fadeRight = new Image( TextureCache.createGradient( 0xF014151A, 0x0014151A ) );
-		fadeRight.scale.set( fadeW/2f, VIEW_H );
-		fadeRight.x = MARGIN + viewW - fadeW;
-		fadeRight.y = TITLE_H;
-		add( fadeRight );
-
 		result = PixelScene.renderTextBlock( "", 7 );
 		add( result );
 		showHint();
 
-		btnStart = new RedButton( Messages.get( this, "start" ), 8 ) {
+		btnStart = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( this, "start" ), 8 ) {
 			@Override
 			protected void onClick() {
 				startSpin();
 			}
 		};
+		btnStart.textColor( ACCENT_COLOR );
 		int btnW = Math.min( viewW, 168 );
 		btnStart.setRect( MARGIN + (viewW - btnW)/2f, TITLE_H + VIEW_H + GAP + INFO_H + GAP, btnW, BTN_H );
 		add( btnStart );

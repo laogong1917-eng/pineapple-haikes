@@ -38,7 +38,7 @@ public class CaseSlot extends Component {
 	public static final int ICON_SCALE = 2;
 
 	private static final int BAR_HEIGHT = 4;
-	private static final int HIGHLIGHT = 0xFFFFC24A;
+	private static final int HIGHLIGHT = 0xFF25E6FF;
 
 	private ColorBlock[] glow; //gold ring, only visible on the winning slot
 	private NinePatch frame;
@@ -62,7 +62,7 @@ public class CaseSlot extends Component {
 	protected void createChildren() {
 		glow = new ColorBlock[4];
 		for (int i = 0; i < 4; i++) {
-			glow[i] = new ColorBlock( 1, 1, 0xFFFFC24A );
+			glow[i] = new ColorBlock( 1, 1, HIGHLIGHT );
 			glow[i].visible = false;
 			add( glow[i] );
 		}
