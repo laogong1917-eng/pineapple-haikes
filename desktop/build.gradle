@@ -24,6 +24,14 @@ tasks.register('debug', JavaExec) {
     systemProperty 'Specification-Version', appVersionName + "-INDEV"
     systemProperty 'Implementation-Version', appVersionCode
 
+    //lets the case-opening bot run on its own: gradlew desktop:debug -Pcasebot [-PcasebotExit]
+    if (project.hasProperty('casebot')) {
+        systemProperty 'spd.casebot', '1'
+    }
+    if (project.hasProperty('casebotExit')) {
+        systemProperty 'spd.casebot.exit', '1'
+    }
+
     if (osName.contains('mac')) {
         jvmArgs '-XstartOnFirstThread'
     }

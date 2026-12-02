@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.hextech.CaseRarity;
 import com.shatteredpixel.shatteredpixeldungeon.items.hextech.HextechCasePool;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -44,6 +45,15 @@ import java.util.ArrayList;
 //A CS:GO style case-opening window. The strip of items accelerates, coasts, then decelerates
 //and stops with the "winning" item centered under the marker, which is then given to the hero.
 public class WndCaseOpening extends Window {
+
+	//test-only: multiplies the animation clock, so automated tests don't need to wait in real time
+	public static float timeScale = 1f;
+
+	//test-only listener, fired whenever a prize is handed over
+	public interface RewardListener {
+		void onReward( Item item, CaseRarity rarity, boolean delivered );
+	}
+	public RewardListener rewardListener = null;
 
 	private static final int MARGIN		= 4;
 	private static final int GAP		= 6;
@@ -169,13 +179,13 @@ public class WndCaseOpening extends Window {
 	public void update() {
 		super.update();
 
-		float dt = Math.min( Game.elapsed, 0.05f );
+		float dt = Math.min( Game.elapsed, 0.05f ) * timeScale;
 		if (state == State.ACCEL || state == State.COAST || state == State.DECEL) {
 			step( dt );
 		}
 
 		if (state == State.DONE && rewardDelay > 0) {
-			rewardDelay -= Game.elapsed;
+			rewardDelay -= Game.elapsed * timeScale;
 			if (rewardDelay <= 0) {
 				giveReward();
 			}
@@ -223,7 +233,7 @@ public class WndCaseOpening extends Window {
 		return stripItems.get( index );
 	}
 
-	private void startSpin() {
+	public void startSpin() {
 		if (state == State.ACCEL || state == State.COAST || state == State.DECEL) {
 			return;
 		}
@@ -342,18 +352,26 @@ public class WndCaseOpening extends Window {
 		}
 
 		Item reward = winner.item;
+		CaseRarity rarity = winner.rarity;
 		winner = null;
 
+		boolean delivered = false;
 		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
-			if (!reward.collect() && Dungeon.level != null) {
+			delivered = reward.collect();
+			if (!delivered && Dungeon.level != null) {
 				Dungeon.level.drop( reward, Dungeon.hero.pos ).sprite.drop();
+				delivered = true;
 			}
+		}
+
+		if (rewardListener != null) {
+			rewardListener.onReward( reward, rarity, delivered );
 		}
 
 		btnStart.enable( true );
 	}
 
-	private boolean isSpinning() {
+	public boolean isSpinning() {
 		return state == State.ACCEL || state == State.COAST || state == State.DECEL;
 	}
 
@@ -364,6 +382,14 @@ public class WndCaseOpening extends Window {
 			offset = targetOffset;
 			speed = 0;
 			rewardDelay = 0;
+		}
+	}
+
+	//test-only: ends the current spin and hands the prize over right away
+	public void finishNow() {
+		finishImmediately();
+		if (winner != null) {
+			giveReward();
 		}
 	}
 

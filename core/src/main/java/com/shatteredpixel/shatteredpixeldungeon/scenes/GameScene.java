@@ -230,6 +230,12 @@ public class GameScene extends PixelScene {
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
 		super.create();
+
+		//debug bot: tests can be started from the title screen, continue here once the run is up
+		if (com.shatteredpixel.shatteredpixeldungeon.debug.CaseBot.pending()) {
+			com.shatteredpixel.shatteredpixeldungeon.debug.CaseBot.onScene(this);
+		}
+
 		Camera.main.zoom( GameMath.gate(minZoom, defaultZoom + SPDSettings.zoom(), maxZoom));
 		Camera.main.edgeScroll.set(1);
 

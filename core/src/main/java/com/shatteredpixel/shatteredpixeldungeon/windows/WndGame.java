@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.debug.CaseBot;
 import com.shatteredpixel.shatteredpixeldungeon.items.hextech.HextechCasePool;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.HeroSelectScene;
@@ -86,7 +87,19 @@ public class WndGame extends Window {
 			} );
 		}
 
+		// Case-opening self-test bot, debug builds only
+		if (DeviceCompat.isDebug() && Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			addButton( curBtn = new RedButton( Messages.get( this, "case_bot" ) ) {
+				@Override
+				protected void onClick() {
+					hide();
+					CaseBot.onScene( ShatteredPixelDungeon.scene() );
+				}
+			} );
+		}
+
 		// Restart
+
 		if (Dungeon.hero == null || !Dungeon.hero.isAlive()) {
 
 			addButton( curBtn = new RedButton( Messages.get(this, "start") ) {

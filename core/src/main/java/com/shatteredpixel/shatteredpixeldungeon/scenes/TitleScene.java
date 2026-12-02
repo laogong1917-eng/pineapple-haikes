@@ -302,6 +302,21 @@ public class TitleScene extends PixelScene {
 		}
 
 		fadeIn();
+
+		//debug bot: optionally start a run on its own and self-test the case opening
+		if (com.shatteredpixel.shatteredpixeldungeon.debug.CaseBot.autoStart()) {
+			add(new com.watabou.noosa.Gizmo() {
+				private float time = 0;
+				@Override
+				public void update() {
+					time += com.watabou.noosa.Game.elapsed;
+					if (time > 0.5f) {
+						kill();
+						com.shatteredpixel.shatteredpixeldungeon.debug.CaseBot.startFromTitle();
+					}
+				}
+			});
+		}
 	}
 
 	private float uiAlpha;
