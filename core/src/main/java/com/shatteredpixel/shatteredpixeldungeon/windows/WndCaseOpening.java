@@ -32,10 +32,12 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.CaseSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.watabou.gltextures.TextureCache;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
@@ -55,13 +57,17 @@ public class WndCaseOpening extends Window {
 	}
 	public RewardListener rewardListener = null;
 
-	private static final int MARGIN		= 4;
+	private static final int MARGIN		= 6;
 	private static final int GAP		= 6;
-	private static final int TITLE_H	= 16;
-	private static final int VIEW_H		= CaseSlot.SIZE + 18;
-	private static final int BTN_H		= 20;
-	private static final int RESULT_H	= 16;
-	private static final int STRIDE		= CaseSlot.SIZE + GAP;
+	private static final int TITLE_H	= 30;
+	private static final int VIEW_H		= CaseSlot.SIZE + 16;
+	private static final int INFO_H		= 14;
+	private static final int BTN_H		= 18;
+	private static final int STRIDE		= CaseSlot.SIZE + 8;
+
+	private static final int PANEL_COLOR	= 0xFF14151A;
+	private static final int ACCENT_COLOR	= 0xFFC79A3C;
+	private static final int HINT_COLOR		= 0xFF8A9099;
 
 	//spin tuning, in UI pixels / seconds
 	private static final float MAX_SPEED	= 550f;
@@ -79,7 +85,6 @@ public class WndCaseOpening extends Window {
 	private Group strip;
 	private final ArrayList<CaseSlot> slots = new ArrayList<>();
 	private ColorBlock marker;
-	private ColorBlock marker2;
 	private RedButton btnStart;
 	private RenderedTextBlock result;
 
@@ -112,7 +117,7 @@ public class WndCaseOpening extends Window {
 		int screenW = PixelScene.uiCamera.width;
 		viewW = Math.max( 160, Math.min( screenW - 24, 10 * STRIDE ) );
 		int w = viewW + 2*MARGIN;
-		int h = TITLE_H + VIEW_H + GAP + BTN_H + GAP + RESULT_H + MARGIN;
+		int h = TITLE_H + VIEW_H + GAP + INFO_H + GAP + BTN_H + MARGIN;
 
 		resize( w, h );
 		buildUI();
@@ -120,17 +125,35 @@ public class WndCaseOpening extends Window {
 
 	private void buildUI() {
 
-		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get( this, "title" ), 9 );
+		//dark panel, so the coloured slots stand out against the window chrome
+		ColorBlock panel = new ColorBlock( width - 8, height - 8, PANEL_COLOR );
+		panel.x = 4;
+		panel.y = 4;
+		add( panel );
+
+		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get( this, "title" ), 10 );
 		title.hardlight( TITLE_COLOR );
-		title.setPos( (width - title.width())/2f, (TITLE_H - title.height())/2f );
+		title.setPos( (width - title.width())/2f, 2 );
 		PixelScene.align( title );
 		add( title );
 
-		ColorBlock bg = new ColorBlock( viewW, VIEW_H, 0xFF000000 );
-		bg.am = 0.35f;
-		bg.x = MARGIN;
-		bg.y = TITLE_H;
-		add( bg );
+		RenderedTextBlock subtitle = PixelScene.renderTextBlock( Messages.get( this, "subtitle" ), 6 );
+		subtitle.hardlight( HINT_COLOR );
+		subtitle.setPos( (width - subtitle.width())/2f, title.bottom() + 3 );
+		PixelScene.align( subtitle );
+		add( subtitle );
+
+		ColorBlock accent = new ColorBlock( width - 24, 1, ACCENT_COLOR );
+		accent.x = 12;
+		accent.y = TITLE_H - 6;
+		add( accent );
+
+		//thin gold line marking the centre of the case; drawn behind the slots,
+		//so it only shows in the margins above and below the item row
+		marker = new ColorBlock( 2, VIEW_H, 0xFFFFC24A );
+		marker.x = MARGIN + viewW/2f - 1;
+		marker.y = TITLE_H;
+		add( marker );
 
 		//the strip is drawn through its own camera, which also clips it to the viewport
 		stripCam = new Camera( 0, 0, viewW, VIEW_H, PixelScene.defaultZoom );
@@ -150,29 +173,41 @@ public class WndCaseOpening extends Window {
 			slots.add( slot );
 		}
 
-		//center marker: two gold ticks above and below the strip, showing which slot is "in front of" the hero
-		marker = new ColorBlock( 3, 9, 0xFFFFFF44 );
-		marker.x = MARGIN + viewW/2f - 1.5f;
-		marker.y = TITLE_H;
-		add( marker );
+		//fade the strip out at both edges, so items don't pop in and out
+		int fadeW = 26;
+		Image fadeLeft = new Image( TextureCache.createGradient( 0x0014151A, 0xF014151A ) );
+		fadeLeft.scale.set( fadeW/2f, VIEW_H );
+		fadeLeft.x = MARGIN;
+		fadeLeft.y = TITLE_H;
+		add( fadeLeft );
 
-		marker2 = new ColorBlock( 3, 9, 0xFFFF44 );
-		marker2.x = marker.x;
-		marker2.y = TITLE_H + VIEW_H - 9;
-		add( marker2 );
+		Image fadeRight = new Image( TextureCache.createGradient( 0xF014151A, 0x0014151A ) );
+		fadeRight.scale.set( fadeW/2f, VIEW_H );
+		fadeRight.x = MARGIN + viewW - fadeW;
+		fadeRight.y = TITLE_H;
+		add( fadeRight );
 
-		btnStart = new RedButton( Messages.get( this, "start" ) ) {
+		result = PixelScene.renderTextBlock( "", 7 );
+		add( result );
+		showHint();
+
+		btnStart = new RedButton( Messages.get( this, "start" ), 8 ) {
 			@Override
 			protected void onClick() {
 				startSpin();
 			}
 		};
-		btnStart.setRect( MARGIN, TITLE_H + VIEW_H + GAP, viewW, BTN_H );
+		int btnW = Math.min( viewW, 168 );
+		btnStart.setRect( MARGIN + (viewW - btnW)/2f, TITLE_H + VIEW_H + GAP + INFO_H + GAP, btnW, BTN_H );
 		add( btnStart );
+	}
 
-		result = PixelScene.renderTextBlock( "", 8 );
-		result.setPos( MARGIN, btnStart.bottom() + GAP );
-		add( result );
+	private void showHint() {
+		result.text( Messages.get( this, "hint" ) );
+		result.resetColor();
+		result.hardlight( HINT_COLOR );
+		result.setPos( (width - result.width())/2f, TITLE_H + VIEW_H + GAP + (INFO_H - result.height())/2f );
+		result.visible = true;
 	}
 
 	@Override
@@ -239,7 +274,6 @@ public class WndCaseOpening extends Window {
 		}
 
 		btnStart.enable( false );
-		result.text( "" );
 		result.visible = false;
 
 		stripItems.clear();
@@ -337,7 +371,7 @@ public class WndCaseOpening extends Window {
 			result.text( Messages.get( this, "result",
 					Messages.titleCase( winner.item.name() ), winner.rarity.title() ) );
 			result.hardlight( winner.rarity.color );
-			result.setPos( (width - result.width())/2f, btnStart.bottom() + GAP );
+			result.setPos( (width - result.width())/2f, TITLE_H + VIEW_H + GAP + (INFO_H - result.height())/2f );
 			result.visible = true;
 		}
 
