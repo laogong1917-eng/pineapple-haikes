@@ -74,7 +74,7 @@ public class WndCaseOpening extends Window {
 	private RenderedTextBlock result;
 
 	//items shown by the strip, generated lazily as the strip is scrolled through
-	private final ArrayList<Item> stripItems = new ArrayList<>();
+	private final ArrayList<HextechCasePool.Drop> stripItems = new ArrayList<>();
 
 	private enum State {
 		IDLE, ACCEL, COAST, DECEL, DONE
@@ -91,7 +91,7 @@ public class WndCaseOpening extends Window {
 
 	private int targetIndex = -1;
 	private float targetOffset = 0;
-	private Item winner = null;
+	private HextechCasePool.Drop winner = null;
 	private float rewardDelay = 0;
 
 	public WndCaseOpening( HextechCasePool pool ) {
@@ -116,7 +116,7 @@ public class WndCaseOpening extends Window {
 		PixelScene.align( title );
 		add( title );
 
-		ColorBlock bg = new ColorBlock( viewW, VIEW_H, 0x000000 );
+		ColorBlock bg = new ColorBlock( viewW, VIEW_H, 0xFF000000 );
 		bg.am = 0.35f;
 		bg.x = MARGIN;
 		bg.y = TITLE_H;
@@ -134,13 +134,14 @@ public class WndCaseOpening extends Window {
 		for (int i = 0; i < slotCount; i++) {
 			CaseSlot slot = new CaseSlot();
 			slot.index = i;
-			slot.item( itemAt( i ) );
+			HextechCasePool.Drop drop = itemAt( i );
+			slot.item( drop.item, drop.rarity );
 			strip.add( slot );
 			slots.add( slot );
 		}
 
 		//center marker: two gold ticks above and below the strip, showing which slot is "in front of" the hero
-		marker = new ColorBlock( 3, 9, 0xFFFF44 );
+		marker = new ColorBlock( 3, 9, 0xFFFFFF44 );
 		marker.x = MARGIN + viewW/2f - 1.5f;
 		marker.y = TITLE_H;
 		add( marker );
@@ -203,14 +204,15 @@ public class WndCaseOpening extends Window {
 			while (sx < -STRIDE) {
 				slot.index += count;
 				sx += count * STRIDE;
-				slot.item( itemAt( slot.index ) );
+				HextechCasePool.Drop drop = itemAt( slot.index );
+				slot.item( drop.item, drop.rarity );
 			}
 
 			slot.setPos( sx, y );
 		}
 	}
 
-	private Item itemAt( int index ) {
+	private HextechCasePool.Drop itemAt( int index ) {
 		while (stripItems.size() <= index) {
 			if (index == targetIndex && winner != null) {
 				stripItems.add( winner );
@@ -239,7 +241,8 @@ public class WndCaseOpening extends Window {
 			CaseSlot slot = slots.get( i );
 			slot.highlight( false );
 			slot.index = i;
-			slot.item( itemAt( i ) );
+			HextechCasePool.Drop drop = itemAt( i );
+			slot.item( drop.item, drop.rarity );
 			slot.setPos( i * STRIDE, (VIEW_H - CaseSlot.SIZE)/2f );
 		}
 
@@ -321,7 +324,9 @@ public class WndCaseOpening extends Window {
 		}
 
 		if (winner != null) {
-			result.text( Messages.get( this, "result", Messages.titleCase( winner.name() ) ) );
+			result.text( Messages.get( this, "result",
+					Messages.titleCase( winner.item.name() ), winner.rarity.title() ) );
+			result.hardlight( winner.rarity.color );
 			result.setPos( (width - result.width())/2f, btnStart.bottom() + GAP );
 			result.visible = true;
 		}
@@ -336,7 +341,7 @@ public class WndCaseOpening extends Window {
 			return;
 		}
 
-		Item reward = winner;
+		Item reward = winner.item;
 		winner = null;
 
 		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
