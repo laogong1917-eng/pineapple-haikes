@@ -1,0 +1,356 @@
+/*
+ * Pixel Dungeon
+ * Copyright (C) 2012-2015 Oleg Dolya
+ *
+ * Shattered Pixel Dungeon
+ * Copyright (C) 2014-2026 Evan Debenham
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ */
+
+package com.shatteredpixel.shatteredpixeldungeon.windows;
+
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.hextech.HextechCasePool;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.CaseSlot;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.watabou.noosa.Camera;
+import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Game;
+import com.watabou.noosa.Group;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Point;
+import com.watabou.utils.Random;
+
+import java.util.ArrayList;
+
+//A CS:GO style case-opening window. The strip of items accelerates, coasts, then decelerates
+//and stops with the "winning" item centered under the marker, which is then given to the hero.
+public class WndCaseOpening extends Window {
+
+	private static final int MARGIN		= 4;
+	private static final int GAP		= 6;
+	private static final int TITLE_H	= 16;
+	private static final int VIEW_H		= CaseSlot.SIZE + 18;
+	private static final int BTN_H		= 20;
+	private static final int RESULT_H	= 16;
+	private static final int STRIDE		= CaseSlot.SIZE + GAP;
+
+	//spin tuning, in UI pixels / seconds
+	private static final float MAX_SPEED	= 1500f;
+	private static final float ACCELERATION	= 4500f;
+	private static final float MIN_DECEL	= 500f; //slowest allowed stop, keeps the deceleration from dragging on
+
+	private static final int TARGET_MIN	= 100; //in strip slots
+	private static final int TARGET_MAX	= 140;
+
+	private final HextechCasePool pool;
+
+	private final int viewW;
+
+	private Camera stripCam;
+	private Group strip;
+	private final ArrayList<CaseSlot> slots = new ArrayList<>();
+	private ColorBlock marker;
+	private ColorBlock marker2;
+	private RedButton btnStart;
+	private RenderedTextBlock result;
+
+	//items shown by the strip, generated lazily as the strip is scrolled through
+	private final ArrayList<Item> stripItems = new ArrayList<>();
+
+	private enum State {
+		IDLE, ACCEL, COAST, DECEL, DONE
+	}
+	private State state = State.IDLE;
+
+	private float offset = 0;		//strip scroll position, in pixels
+	private float speed = 0;		//current scroll speed, in pixels/second
+	private float coastLeft = 0;
+	private float decelStartOffset = 0;
+	private float decelStartSpeed = 0;
+	private float decelTime = 0;
+	private float decel = 0;
+
+	private int targetIndex = -1;
+	private float targetOffset = 0;
+	private Item winner = null;
+	private float rewardDelay = 0;
+
+	public WndCaseOpening( HextechCasePool pool ) {
+		super();
+
+		this.pool = pool;
+
+		int screenW = PixelScene.uiCamera.width;
+		viewW = Math.max( 160, Math.min( screenW - 24, 10 * STRIDE ) );
+		int w = viewW + 2*MARGIN;
+		int h = TITLE_H + VIEW_H + GAP + BTN_H + GAP + RESULT_H + MARGIN;
+
+		resize( w, h );
+		buildUI();
+	}
+
+	private void buildUI() {
+
+		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get( this, "title" ), 9 );
+		title.hardlight( TITLE_COLOR );
+		title.setPos( (width - title.width())/2f, (TITLE_H - title.height())/2f );
+		PixelScene.align( title );
+		add( title );
+
+		ColorBlock bg = new ColorBlock( viewW, VIEW_H, 0x000000 );
+		bg.am = 0.35f;
+		bg.x = MARGIN;
+		bg.y = TITLE_H;
+		add( bg );
+
+		//the strip is drawn through its own camera, which also clips it to the viewport
+		stripCam = new Camera( 0, 0, viewW, VIEW_H, PixelScene.defaultZoom );
+		Camera.add( stripCam );
+
+		strip = new Group();
+		strip.camera = stripCam;
+		add( strip );
+
+		int slotCount = (int)Math.ceil( viewW / (float)STRIDE ) + 2;
+		for (int i = 0; i < slotCount; i++) {
+			CaseSlot slot = new CaseSlot();
+			slot.index = i;
+			slot.item( itemAt( i ) );
+			strip.add( slot );
+			slots.add( slot );
+		}
+
+		//center marker: two gold ticks above and below the strip, showing which slot is "in front of" the hero
+		marker = new ColorBlock( 3, 9, 0xFFFF44 );
+		marker.x = MARGIN + viewW/2f - 1.5f;
+		marker.y = TITLE_H;
+		add( marker );
+
+		marker2 = new ColorBlock( 3, 9, 0xFFFF44 );
+		marker2.x = marker.x;
+		marker2.y = TITLE_H + VIEW_H - 9;
+		add( marker2 );
+
+		btnStart = new RedButton( Messages.get( this, "start" ) ) {
+			@Override
+			protected void onClick() {
+				startSpin();
+			}
+		};
+		btnStart.setRect( MARGIN, TITLE_H + VIEW_H + GAP, viewW, BTN_H );
+		add( btnStart );
+
+		result = PixelScene.renderTextBlock( "", 8 );
+		result.setPos( MARGIN, btnStart.bottom() + GAP );
+		add( result );
+	}
+
+	@Override
+	public void update() {
+		super.update();
+
+		float dt = Math.min( Game.elapsed, 0.05f );
+		if (state == State.ACCEL || state == State.COAST || state == State.DECEL) {
+			step( dt );
+		}
+
+		if (state == State.DONE && rewardDelay > 0) {
+			rewardDelay -= Game.elapsed;
+			if (rewardDelay <= 0) {
+				giveReward();
+			}
+		}
+
+		layoutStrip();
+		layoutStripCamera();
+	}
+
+	private void layoutStripCamera() {
+		Point p = camera().cameraToScreen( MARGIN, TITLE_H );
+		stripCam.x = p.x;
+		stripCam.y = p.y;
+		stripCam.resize( viewW, VIEW_H );
+	}
+
+	private void layoutStrip() {
+		int count = slots.size();
+		float y = (VIEW_H - CaseSlot.SIZE)/2f;
+
+		for (int i = 0; i < count; i++) {
+			CaseSlot slot = slots.get( i );
+			float sx = slot.index * STRIDE - offset;
+
+			//recycle slots that have scrolled off of the left edge
+			while (sx < -STRIDE) {
+				slot.index += count;
+				sx += count * STRIDE;
+				slot.item( itemAt( slot.index ) );
+			}
+
+			slot.setPos( sx, y );
+		}
+	}
+
+	private Item itemAt( int index ) {
+		while (stripItems.size() <= index) {
+			if (index == targetIndex && winner != null) {
+				stripItems.add( winner );
+			} else {
+				stripItems.add( pool.roll() );
+			}
+		}
+		return stripItems.get( index );
+	}
+
+	private void startSpin() {
+		if (state == State.ACCEL || state == State.COAST || state == State.DECEL) {
+			return;
+		}
+
+		btnStart.enable( false );
+		result.text( "" );
+		result.visible = false;
+
+		stripItems.clear();
+		targetIndex = Random.Int( TARGET_MIN, TARGET_MAX );
+		winner = pool.roll();
+		targetOffset = targetIndex * STRIDE + CaseSlot.SIZE/2f - viewW/2f;
+
+		for (int i = 0; i < slots.size(); i++) {
+			CaseSlot slot = slots.get( i );
+			slot.highlight( false );
+			slot.index = i;
+			slot.item( itemAt( i ) );
+			slot.setPos( i * STRIDE, (VIEW_H - CaseSlot.SIZE)/2f );
+		}
+
+		offset = 0;
+		speed = 0;
+		coastLeft = 0;
+		decel = 0;
+		decelTime = 0;
+		rewardDelay = 0;
+		state = State.ACCEL;
+	}
+
+	private void step( float dt ) {
+		switch (state) {
+
+			case ACCEL:
+				speed = Math.min( MAX_SPEED, speed + ACCELERATION * dt );
+				offset += speed * dt;
+				if (speed >= MAX_SPEED) {
+					state = State.COAST;
+					coastLeft = Random.Float( 0.5f, 1.2f );
+				}
+				break;
+
+			case COAST: {
+				offset += speed * dt;
+				coastLeft -= dt;
+
+				//the random coast time can end while there is still too much strip left,
+				//in which case we keep coasting until the stop can be smooth
+				float remaining = targetOffset - offset;
+				if (coastLeft <= 0 && remaining <= speed * speed / (2f * MIN_DECEL)) {
+					startDecel();
+				}
+				break;
+			}
+
+			case DECEL: {
+				decelTime += dt;
+				offset = decelStartOffset + decelStartSpeed * decelTime - decel * decelTime * decelTime / 2f;
+				speed = decelStartSpeed - decel * decelTime;
+				if (speed <= 0) {
+					offset = targetOffset;
+					speed = 0;
+					finishSpin();
+				}
+				break;
+			}
+		}
+	}
+
+	//starts decelerating at a rate which stops the strip exactly on the target slot
+	private void startDecel() {
+		float remaining = targetOffset - offset;
+		if (remaining < 1f) {
+			offset = targetOffset;
+			finishSpin();
+			return;
+		}
+
+		decelStartOffset = offset;
+		decelStartSpeed = speed;
+		decelTime = 0;
+		decel = speed * speed / (2f * remaining);
+		state = State.DECEL;
+	}
+
+	private void finishSpin() {
+		state = State.DONE;
+		offset = targetOffset;
+		speed = 0;
+
+		layoutStrip();
+		for (CaseSlot slot : slots) {
+			if (slot.index == targetIndex) {
+				slot.highlight( true );
+				break;
+			}
+		}
+
+		if (winner != null) {
+			result.text( Messages.get( this, "result", Messages.titleCase( winner.name() ) ) );
+			result.setPos( (width - result.width())/2f, btnStart.bottom() + GAP );
+			result.visible = true;
+		}
+
+		rewardDelay = 0.9f;
+		Sample.INSTANCE.play( Assets.Sounds.ITEM );
+	}
+
+	//hands the winning item to the hero, or drops it at their feet if their bag is full
+	private void giveReward() {
+		if (winner == null) {
+			return;
+		}
+
+		Item reward = winner;
+		winner = null;
+
+		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			if (!reward.collect() && Dungeon.level != null) {
+				Dungeon.level.drop( reward, Dungeon.hero.pos ).sprite.drop();
+			}
+		}
+
+		btnStart.enable( true );
+	}
+
+	@Override
+	public void destroy() {
+		super.destroy();
+		Camera.remove( stripCam );
+	}
+}
