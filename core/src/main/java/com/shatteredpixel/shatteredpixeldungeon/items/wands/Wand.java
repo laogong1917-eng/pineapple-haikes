@@ -488,6 +488,15 @@ public abstract class Wand extends Item {
 		
 		curCharges -= cursed ? 1 : chargesPerCast();
 
+		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero h = Dungeon.hero;
+		int bm = com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.points(
+				h, com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.BLOOD_MAGIC );
+		if (bm > 0 && h != null && Random.Float() < 0.5f * bm) {
+			curCharges = Math.min( maxCharges, curCharges + 1 );
+			int cost = Math.max( 1, h.HT * 3 * bm / 100 );
+			h.HP = Math.max( 1, h.HP - cost );
+		}
+
 		//remove magic charge at a higher priority, if we are benefiting from it are and not the
 		//wand that just applied it
 		WandOfMagicMissile.MagicCharge buff = curUser.buff(WandOfMagicMissile.MagicCharge.class);

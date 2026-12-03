@@ -141,7 +141,10 @@ public enum HextechRune {
 	ECHO( 72 ),
 	SACRIFICE( 73 ),
 	ETHEREAL( 74 ),
-	LIGHTFOOT( 75 );
+	LIGHTFOOT( 75 ),
+	TIME_DILATION( 76 ),
+	GLUTTONY( 77 ),
+	BLOOD_MAGIC( 78 );
 
 	public final int icon;
 
@@ -269,6 +272,14 @@ public enum HextechRune {
 	}
 
 	//straight line of sight, blocked by impassable terrain
+	public static float enemySpeedMultiplier() {
+		Hero hero = Dungeon.hero;
+		if (hero == null) return 1f;
+		int p = points( hero, TIME_DILATION );
+		if (p <= 0) return 1f;
+		return Math.max( 0.6f, 1f - 0.05f * p );
+	}
+
 	public static int longShotMinRange( Hero hero ) {
 		return Math.max( 1, 4 - points( hero, LONG_SHOT ) );
 	}

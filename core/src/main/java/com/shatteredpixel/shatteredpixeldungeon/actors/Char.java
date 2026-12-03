@@ -784,6 +784,10 @@ public abstract class Char extends Actor {
 		speed *= Flow.speedBoost(this, glyphLevel(Flow.class));
 		speed *= Bulk.speedBoost(this, glyphLevel(Bulk.class));
 
+		if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
+			speed *= com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.enemySpeedMultiplier();
+		}
+
 		return speed;
 	}
 
