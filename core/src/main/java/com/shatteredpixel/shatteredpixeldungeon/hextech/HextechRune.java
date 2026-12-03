@@ -147,7 +147,10 @@ public enum HextechRune {
 	BLOOD_MAGIC( 78 ),
 	SPACE_FOLD( 79 ),
 	UNARMED_MASTER( 80 ),
-	BLOODTHIRST( 81 );
+	BLOODTHIRST( 81 ),
+	MIRROR_IMAGE( 82 ),
+	CURSE_AFFINITY( 83 ),
+	SOUL_HARVEST( 84 );
 
 	public final int icon;
 
@@ -526,6 +529,25 @@ public enum HextechRune {
 		return best;
 	}
 
+	private static void spawnMirror( Hero hero, int hp ) {
+		ArrayList<Integer> spawnPoints = new ArrayList<>();
+		for (int i : PathFinder.NEIGHBOURS8) {
+			int cell = hero.pos + i;
+			if (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( cell ) == null
+					&& (Dungeon.level.passable[cell] || Dungeon.level.avoid[cell])) {
+				spawnPoints.add( cell );
+			}
+		}
+		if (spawnPoints.isEmpty()) return;
+
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage m =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage();
+		m.duplicate( hero );
+		m.pos = spawnPoints.get( Random.Int( spawnPoints.size() ) );
+		m.HP = m.HT = Math.max( 1, hp );
+		GameScene.add( m );
+	}
+
 	private static void blinkNearby( Hero hero ) {
 		for (int tries = 0; tries < 40; tries++) {
 			int cell = hero.pos + Random.Int( -4, 5 ) + Random.Int( -4, 5 ) * Dungeon.level.width();
@@ -662,6 +684,11 @@ public enum HextechRune {
 					case BLOODTHIRST:
 						if (count( hero, BLOODTHIRST, 1 ) % 3 == 0) {
 							setFlag( hero, BLOODTHIRST );
+						}
+						break;
+					case SOUL_HARVEST:
+						if (Random.Float() < 0.1f * p) {
+							spawnMirror( hero, 4 + 2 * p );
 						}
 						break;
 					case SPACE_FOLD:
@@ -824,6 +851,9 @@ public enum HextechRune {
 				case SIZE_SHIFT:
 					count( hero, SIZE_SHIFT, 1 );
 					break;
+				case MIRROR_IMAGE:
+					spawnMirror( hero, 8 + 4 * p );
+					break;
 				case SACRIFICE:
 					hero.HP = Math.max( 1, hero.HP - hero.HT * Math.max( 2, 10 - 2 * p ) / 100 );
 					break;
@@ -859,6 +889,13 @@ public enum HextechRune {
 			if (p <= 0) continue;
 
 			switch (e.getValue()) {
+				case CURSE_AFFINITY:
+					if (item.cursed) {
+						item.cursed = false;
+						item.identify();
+						hero.HP = Math.min( hero.HT, hero.HP + p );
+					}
+					break;
 				case APPRAISE:
 					if (!item.isIdentified()) item.identify();
 					hero.HP = Math.min( hero.HT, hero.HP + p );
