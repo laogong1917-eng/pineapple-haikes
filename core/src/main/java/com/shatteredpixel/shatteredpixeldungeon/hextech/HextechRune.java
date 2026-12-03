@@ -150,7 +150,8 @@ public enum HextechRune {
 	BLOODTHIRST( 81 ),
 	MIRROR_IMAGE( 82 ),
 	CURSE_AFFINITY( 83 ),
-	SOUL_HARVEST( 84 );
+	SOUL_HARVEST( 84 ),
+	SOUL_LINK( 85 );
 
 	public final int icon;
 
@@ -527,6 +528,28 @@ public enum HextechRune {
 			}
 		}
 		return best;
+	}
+
+	private static com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage findMirror( Hero hero ) {
+		for (Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
+			if (c instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage
+					&& c.isAlive() && c.alignment == Char.Alignment.ALLY) {
+				return (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage) c;
+			}
+		}
+		return null;
+	}
+
+	//returns how much of the damage is transferred to a mirror image
+	public static int soulLinkTransfer( Hero hero, int dmg ) {
+		int p = points( hero, SOUL_LINK );
+		if (p <= 0 || dmg <= 0) return 0;
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage m = findMirror( hero );
+		if (m == null) return 0;
+		int transfer = Math.min( dmg - 1, Math.round( dmg * 0.1f * p ) );
+		if (transfer <= 0) return 0;
+		m.damage( transfer, hero );
+		return transfer;
 	}
 
 	private static void spawnMirror( Hero hero, int hp ) {

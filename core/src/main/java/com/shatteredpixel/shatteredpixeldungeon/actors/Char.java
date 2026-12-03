@@ -856,6 +856,9 @@ public abstract class Char extends Actor {
 					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg, src );
 			dmg = Math.max( 1, Math.round( dmg * com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.damageTakenMultiplier(
 					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this ) ) );
+			int soulLink = com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.soulLinkTransfer(
+					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg );
+			dmg = Math.max( 1, dmg - soulLink );
 		}
 
 		if (!(src instanceof LifeLink || src instanceof Hunger) && buff(LifeLink.class) != null){
