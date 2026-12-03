@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
@@ -49,10 +50,17 @@ public class HextechTalentsPane extends ScrollPane {
 		panes.clear();
 		separators.clear();
 
+		//same unlocking rules as the vanilla talent window:
+		//tier 2 at level 6, tier 3 needs a subclass, tier 4 needs an armor ability
 		int tiersAvailable = 1;
 		while (tiersAvailable < Talent.MAX_TALENT_TIERS
 				&& Dungeon.hero.lvl + 1 >= Talent.tierLevelThresholds[tiersAvailable + 1]) {
 			tiersAvailable++;
+		}
+		if (tiersAvailable > 2 && Dungeon.hero.subClass == HeroSubClass.NONE) {
+			tiersAvailable = 2;
+		} else if (tiersAvailable > 3 && Dungeon.hero.armorAbility == null) {
+			tiersAvailable = 3;
 		}
 
 		for (int i = 0; i < tiersAvailable; i++) {
