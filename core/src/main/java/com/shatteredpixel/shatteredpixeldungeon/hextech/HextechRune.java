@@ -120,9 +120,14 @@ public enum HextechRune {
 	//rolls distinct runes for a tier, weighted by rarity. The roll is seeded per tier and per
 	//number of runes already taken from that tier, so reopening the window shows the same offers.
 	public static ArrayList<HextechRune> rollOffers( Hero hero, int tier, int count ) {
+		return rollOffers( hero, tier, count, null );
+	}
+
+	public static ArrayList<HextechRune> rollOffers( Hero hero, int tier, int count, ArrayList<HextechRune> exclude ) {
 		ArrayList<HextechRune> pool = new ArrayList<>();
 		for (HextechRune rune : values()) {
-			if (hero == null || !hero.runes.contains( rune )) {
+			if ((hero == null || !hero.runes.contains( rune ))
+					&& (exclude == null || !exclude.contains( rune ))) {
 				pool.add( rune );
 			}
 		}

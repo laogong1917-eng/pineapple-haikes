@@ -23,15 +23,17 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
 
-//the normal talent window, but each tier offers random hextech runes instead of class talents
+//the vanilla talent window, with each tier offering random hextech runes instead of class talents
 public class HextechTalentsPane extends ScrollPane {
 
 	private final ArrayList<TierPane> panes = new ArrayList<>();
@@ -47,9 +49,15 @@ public class HextechTalentsPane extends ScrollPane {
 		panes.clear();
 		separators.clear();
 
-		int tiers = tiersAvailable();
-		for (int i = 1; i <= tiers; i++) {
-			TierPane pane = new TierPane( i );
+		int tiersAvailable = 1;
+		while (tiersAvailable < Talent.MAX_TALENT_TIERS
+				&& Dungeon.hero.lvl + 1 >= Talent.tierLevelThresholds[tiersAvailable + 1]) {
+			tiersAvailable++;
+		}
+
+		ArrayList<HextechRune> offered = new ArrayList<>();
+		for (int i = 0; i < tiersAvailable; i++) {
+			TierPane pane = new TierPane( i + 1, offered );
 			panes.add( pane );
 			content.add( pane );
 
@@ -58,19 +66,10 @@ public class HextechTalentsPane extends ScrollPane {
 			content.add( sep );
 		}
 
-		//only re-layout once the pane is attached to a window (camera is needed)
+		//only re-layout once attached to a window (needs a camera)
 		if (camera() != null) {
 			layout();
 		}
-	}
-
-	private int tiersAvailable() {
-		int tiers = 1;
-		while (tiers < Talent.MAX_TALENT_TIERS
-				&& Dungeon.hero.lvl + 1 >= Talent.tierLevelThresholds[tiers + 1]) {
-			tiers++;
-		}
-		return tiers;
 	}
 
 	@Override
@@ -97,10 +96,10 @@ public class HextechTalentsPane extends ScrollPane {
 
 		private final int tier;
 		private final RenderedTextBlock title;
-		private final RenderedTextBlock info;
 		private final ArrayList<HextechRuneButton> buttons = new ArrayList<>();
+		private final ArrayList<Image> stars = new ArrayList<>();
 
-		TierPane( int tier ) {
+		TierPane( int tier, ArrayList<HextechRune> offered ) {
 			this.tier = tier;
 
 			title = PixelScene.renderTextBlock(
@@ -108,13 +107,12 @@ public class HextechTalentsPane extends ScrollPane {
 			title.hardlight( Window.TITLE_COLOR );
 			add( title );
 
-			int available = Dungeon.hero.talentPointsAvailable( tier );
-			info = PixelScene.renderTextBlock(
-					Messages.get( HextechTalentsPane.class, "points", available ), 6 );
-			info.hardlight( 0x999999 );
-			add( info );
+			setupStars();
 
-			ArrayList<HextechRune> offers = HextechRune.rollOffers( Dungeon.hero, tier, 3 );
+			int available = Dungeon.hero.talentPointsAvailable( tier );
+			ArrayList<HextechRune> offers = HextechRune.rollOffers( Dungeon.hero, tier, 3, offered );
+			offered.addAll( offers );
+
 			for (HextechRune rune : offers) {
 				HextechRuneButton btn = new HextechRuneButton( rune, tier, available > 0, () -> build() );
 				add( btn );
@@ -122,25 +120,63 @@ public class HextechTalentsPane extends ScrollPane {
 			}
 		}
 
+		private void setupStars() {
+			int totStars = Talent.tierLevelThresholds[tier + 1] - Talent.tierLevelThresholds[tier]
+					+ Dungeon.hero.bonusTalentPoints( tier );
+			int openStars = Dungeon.hero.talentPointsAvailable( tier );
+			int usedStars = Dungeon.hero.runePointsSpent[tier];
+
+			for (int i = 0; i < totStars; i++) {
+				Image im = new Speck().image( Speck.STAR );
+				stars.add( im );
+				add( im );
+				if (i >= openStars && i < (openStars + usedStars)) {
+					im.tint( 0.75f, 0.75f, 0.75f, 0.9f );
+				} else if (i >= (openStars + usedStars)) {
+					im.tint( 0f, 0f, 0f, 0.9f );
+				}
+			}
+		}
+
 		@Override
 		protected void layout() {
 			super.layout();
 
-			title.setPos( x, y );
-			info.setPos( x, title.bottom() + 2 );
+			int regStars = Talent.tierLevelThresholds[tier + 1] - Talent.tierLevelThresholds[tier];
 
-			float top = info.bottom() + 4;
-			if (!buttons.isEmpty()) {
-				float gap = (width - buttons.size() * HextechRuneButton.WIDTH) / (buttons.size() + 1f);
-				float left = x + gap;
-				for (HextechRuneButton btn : buttons) {
-					btn.setPos( left, top );
-					PixelScene.align( btn );
-					left += btn.width() + gap;
+			float titleWidth = title.width();
+			titleWidth += 2 + Math.min( stars.size(), regStars ) * 6;
+			title.setPos( x + (width - titleWidth)/2f, y );
+
+			float left = title.right() + 2;
+
+			float starTop = title.top();
+			if (regStars < stars.size()) starTop -= 2;
+
+			for (Image star : stars) {
+				star.x = left;
+				star.y = starTop;
+				PixelScene.align( star );
+				left += 6;
+				regStars--;
+				if (regStars == 0) {
+					starTop += 6;
+					left = title.right() + 2;
 				}
 			}
 
-			height = top + HextechRuneButton.HEIGHT - y;
+			if (!buttons.isEmpty()) {
+				float gap = (width - buttons.size() * HextechRuneButton.WIDTH) / (buttons.size() + 1f);
+				left = x + gap;
+				for (HextechRuneButton btn : buttons) {
+					btn.setPos( left, title.bottom() + 4 );
+					PixelScene.align( btn );
+					left += btn.width() + gap;
+				}
+				height = buttons.get( 0 ).bottom() - y;
+			} else {
+				height = title.bottom() + 4 - y;
+			}
 		}
 	}
 }

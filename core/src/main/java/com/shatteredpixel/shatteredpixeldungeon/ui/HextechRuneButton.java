@@ -32,7 +32,7 @@ import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
 
-//a talent-style icon button for a hextech rune
+//a normal talent button, showing a hextech rune icon instead of a class talent
 public class HextechRuneButton extends Button {
 
 	public static final int WIDTH = 20;
@@ -43,9 +43,9 @@ public class HextechRuneButton extends Button {
 	private final boolean available;
 	private final Runnable onChanged;
 
-	private Image bg;
 	private TalentIcon icon;
-	private ColorBlock rarityBar;
+	private Image bg;
+	private ColorBlock fill;
 
 	public HextechRuneButton( HextechRune rune, int tier, boolean available, Runnable onChanged ) {
 		super();
@@ -61,11 +61,8 @@ public class HextechRuneButton extends Button {
 		icon = new TalentIcon( rune.icon );
 		add( icon );
 
-		rarityBar.hardlight( rune.rarity.color );
-
 		if (!available) {
 			icon.alpha( 0.35f );
-			rarityBar.alpha( 0.35f );
 		}
 	}
 
@@ -73,11 +70,11 @@ public class HextechRuneButton extends Button {
 	protected void createChildren() {
 		super.createChildren();
 
+		fill = new ColorBlock( 0, 4, 0xFFFFFF44 );
+		add( fill );
+
 		bg = new Image( Assets.Interfaces.TALENT_BUTTON );
 		add( bg );
-
-		rarityBar = new ColorBlock( WIDTH - 4, 3, 0xFFFFFFFF );
-		add( rarityBar );
 	}
 
 	@Override
@@ -87,11 +84,12 @@ public class HextechRuneButton extends Button {
 
 		super.layout();
 
+		fill.x = x + 2;
+		fill.y = y + WIDTH - 1;
+		fill.size( 0, 5 );
+
 		bg.x = x;
 		bg.y = y;
-
-		rarityBar.x = x + 2;
-		rarityBar.y = y + HEIGHT - 4;
 
 		icon.x = x + 2;
 		icon.y = y + 2;
