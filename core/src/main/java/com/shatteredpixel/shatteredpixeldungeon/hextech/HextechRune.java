@@ -135,7 +135,11 @@ public enum HextechRune {
 	ELEMENTAL( 86 ),
 	GAMBLER( 87 ),
 	MIRROR_POWER( 88 ),
-	MIRROR_BURST( 89 );
+	MIRROR_BURST( 89 ),
+	RICOCHET( 90 ),
+	TERRITORY( 91 ),
+	GUARDIAN( 92 ),
+	FRENZY( 93 );
 
 	public final int icon;
 
@@ -256,11 +260,15 @@ public enum HextechRune {
 		int p;
 		if ((p = points( hero, GLASS_CANNON )) > 0) m *= 1f + 0.1f * p;
 		if ((p = points( hero, ETHEREAL )) > 0) m *= Math.max( 0.5f, 1f - (0.1f + 0.1f * p) );
+		if ((p = points( hero, GUARDIAN )) > 0 && findMirror( hero ) != null) m *= 1f - 0.05f * p;
 		return m;
 	}
 
 	public static float attackDelayMultiplier( Hero hero ) {
-		return speedMultiplier( hero );
+		float m = speedMultiplier( hero );
+		int p = points( hero, FRENZY );
+		if (p > 0) m *= Math.max( 0.6f, 1f - 0.1f * p * (1f - hero.HP * 1f / hero.HT) );
+		return m;
 	}
 
 	public static float speedMultiplier( Hero hero ) {
@@ -331,6 +339,22 @@ public enum HextechRune {
 	}
 
 	private static final java.util.WeakHashMap<Hero, java.util.HashSet<HextechRune>> flags = new java.util.WeakHashMap<>();
+	private static final java.util.WeakHashMap<Hero, Integer> lastPos = new java.util.WeakHashMap<>();
+
+	public static void onTurnTerritory( Hero hero ) {
+		int p = points( hero, TERRITORY );
+		if (p <= 0) return;
+		Integer last = lastPos.get( hero );
+		if (last != null && last == hero.pos) {
+			if (count( hero, TERRITORY, 1 ) >= 2) {
+				count( hero, TERRITORY, -2 );
+				shield( hero, 3 * p );
+			}
+		} else {
+			lastPos.put( hero, hero.pos );
+			count( hero, TERRITORY, -count( hero, TERRITORY ) );
+		}
+	}
 
 	private static boolean flagged( Hero hero, HextechRune rune ) {
 		java.util.HashSet<HextechRune> set = flags.get( hero );
@@ -459,6 +483,12 @@ public enum HextechRune {
 						if (flagged( hero, BLOODTHIRST )) {
 							clearFlag( hero, BLOODTHIRST );
 							strike( hero, enemy, Math.round( dmg * (0.5f + 0.25f * p) ) );
+						}
+						break;
+					case RICOCHET:
+						if (Random.Float() < 0.2f * p) {
+							Char ric = nearestOther( hero, enemy );
+							if (ric != null) strike( hero, ric, Math.max( 1, Math.round( dmg * 0.4f * p ) ) );
 						}
 						break;
 					case ELEMENTAL:
