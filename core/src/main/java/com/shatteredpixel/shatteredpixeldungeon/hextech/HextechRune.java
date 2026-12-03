@@ -269,7 +269,7 @@ public enum HextechRune {
 		while (true) {
 			if (x == x1 && y == y1) return true;
 			int cell = x + y * w;
-			if (!(x == x0 && y == y0) && !Dungeon.level.passable[cell]) return false;
+			if (!(x == x0 && y == y0) && Dungeon.level.solid[cell]) return false;
 			int e2 = 2 * err;
 			if (e2 > -dy) { err -= dy; x += sx; }
 			if (e2 < dx) { err += dx; y += sy; }
