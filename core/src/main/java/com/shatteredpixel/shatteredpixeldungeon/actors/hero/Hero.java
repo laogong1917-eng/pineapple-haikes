@@ -398,6 +398,13 @@ public class Hero extends Char {
 		return pointsInTalent(talent) > 0;
 	}
 
+	public boolean hasTalentSlot( Talent talent ){
+		for (LinkedHashMap<Talent, Integer> tier : talents){
+			if (tier.containsKey( talent )) return true;
+		}
+		return false;
+	}
+
 	public int pointsInTalent( Talent talent ){
 		for (LinkedHashMap<Talent, Integer> tier : talents){
 			for (Talent f : tier.keySet()){

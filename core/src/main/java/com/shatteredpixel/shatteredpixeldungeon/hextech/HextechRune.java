@@ -82,7 +82,25 @@ public enum HextechRune {
 		if (hero == null || talent == null) {
 			return null;
 		}
-		return hero.runeMap.get( talent );
+
+		HextechRune rune = hero.runeMap.get( talent );
+		if (rune != null) {
+			return rune;
+		}
+
+		//talents added mid-run (subclass, armor ability) get their rune the first time they're needed
+		if (!hero.hasTalentSlot( talent )) {
+			return null;
+		}
+
+		Random.pushGenerator( Dungeon.seed * 31L + talent.ordinal() * 131L );
+		try {
+			rune = random( hero.runeMap );
+		} finally {
+			Random.popGenerator();
+		}
+		hero.runeMap.put( talent, rune );
+		return rune;
 	}
 
 	//rolls one rune for every talent slot the hero has, once, at the start of a run
@@ -118,7 +136,7 @@ public enum HextechRune {
 
 	//immediate effects on upgrading a talent point; passive bonuses are computed from the map
 	public static void applyUpgrade( Hero hero, Talent talent ) {
-		HextechRune rune = hero.runeMap.get( talent );
+		HextechRune rune = forTalent( hero, talent );
 		if (rune == null) {
 			return;
 		}
