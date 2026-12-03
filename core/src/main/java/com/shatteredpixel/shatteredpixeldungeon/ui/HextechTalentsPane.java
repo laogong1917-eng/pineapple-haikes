@@ -55,9 +55,8 @@ public class HextechTalentsPane extends ScrollPane {
 			tiersAvailable++;
 		}
 
-		ArrayList<HextechRune> offered = new ArrayList<>();
 		for (int i = 0; i < tiersAvailable; i++) {
-			TierPane pane = new TierPane( i + 1, offered );
+			TierPane pane = new TierPane( i + 1 );
 			panes.add( pane );
 			content.add( pane );
 
@@ -99,7 +98,7 @@ public class HextechTalentsPane extends ScrollPane {
 		private final ArrayList<HextechRuneButton> buttons = new ArrayList<>();
 		private final ArrayList<Image> stars = new ArrayList<>();
 
-		TierPane( int tier, ArrayList<HextechRune> offered ) {
+		TierPane( int tier ) {
 			this.tier = tier;
 
 			title = PixelScene.renderTextBlock(
@@ -110,8 +109,16 @@ public class HextechTalentsPane extends ScrollPane {
 			setupStars();
 
 			int available = Dungeon.hero.talentPointsAvailable( tier );
-			ArrayList<HextechRune> offers = HextechRune.rollOffers( Dungeon.hero, tier, 3, offered );
-			offered.addAll( offers );
+
+			//offers are rolled once when the run starts, and never change afterwards
+			ArrayList<HextechRune> offers = new ArrayList<>();
+			if (tier - 1 < Dungeon.hero.runeOffers.size()) {
+				for (HextechRune rune : Dungeon.hero.runeOffers.get( tier - 1 )) {
+					if (!Dungeon.hero.runes.contains( rune )) {
+						offers.add( rune );
+					}
+				}
+			}
 
 			for (HextechRune rune : offers) {
 				HextechRuneButton btn = new HextechRuneButton( rune, tier, available > 0, () -> build() );

@@ -216,6 +216,7 @@ public class Hero extends Char {
 	public ArmorAbility armorAbility = null;
 	public ArrayList<LinkedHashMap<Talent, Integer>> talents = new ArrayList<>();
 	public ArrayList<HextechRune> runes = new ArrayList<>();
+	public ArrayList<ArrayList<HextechRune>> runeOffers = new ArrayList<>();
 	public int[] runePointsSpent = new int[Talent.MAX_TALENT_TIERS + 1];
 	public LinkedHashMap<Talent, Talent> metamorphedTalents = new LinkedHashMap<>();
 	
@@ -307,6 +308,7 @@ public class Hero extends Char {
 	private static final String HTBOOST     = "htboost";
 	private static final String RUNES       = "hextech_runes";
 	private static final String RUNE_POINTS = "hextech_rune_points";
+	private static final String RUNE_OFFERS = "hextech_rune_offers";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -324,6 +326,16 @@ public class Hero extends Char {
 		}
 		bundle.put( RUNES, runeIds );
 		bundle.put( RUNE_POINTS, runePointsSpent );
+
+		int[] offerIds = new int[Talent.MAX_TALENT_TIERS * HextechRune.OFFERS_PER_TIER];
+		java.util.Arrays.fill( offerIds, -1 );
+		for (int t = 0; t < runeOffers.size() && t < Talent.MAX_TALENT_TIERS; t++) {
+			ArrayList<HextechRune> tierOffers = runeOffers.get( t );
+			for (int i = 0; i < tierOffers.size() && i < HextechRune.OFFERS_PER_TIER; i++) {
+				offerIds[t * HextechRune.OFFERS_PER_TIER + i] = tierOffers.get( i ).ordinal();
+			}
+		}
+		bundle.put( RUNE_OFFERS, offerIds );
 		
 		bundle.put( ATTACK, attackSkill );
 		bundle.put( DEFENSE, defenseSkill );
@@ -368,6 +380,24 @@ public class Hero extends Char {
 		int[] runePts = bundle.getIntArray( RUNE_POINTS );
 		if (runePts != null){
 			System.arraycopy( runePts, 0, runePointsSpent, 0, Math.min( runePts.length, runePointsSpent.length ) );
+		}
+
+		runeOffers = new ArrayList<>();
+		int[] offerIds = bundle.getIntArray( RUNE_OFFERS );
+		if (offerIds != null){
+			for (int t = 0; t < Talent.MAX_TALENT_TIERS; t++){
+				ArrayList<HextechRune> tierOffers = new ArrayList<>();
+				for (int i = 0; i < HextechRune.OFFERS_PER_TIER; i++){
+					int idx = t * HextechRune.OFFERS_PER_TIER + i;
+					if (idx < offerIds.length && offerIds[idx] >= 0 && offerIds[idx] < HextechRune.values().length){
+						tierOffers.add( HextechRune.values()[offerIds[idx]] );
+					}
+				}
+				runeOffers.add( tierOffers );
+			}
+		}
+		if (runeOffers.isEmpty()){
+			runeOffers = HextechRune.generateRunOffers( this );
 		}
 		
 		attackSkill = bundle.getInt( ATTACK );

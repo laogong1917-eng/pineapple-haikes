@@ -16,13 +16,14 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
 package com.shatteredpixel.shatteredpixeldungeon.hextech;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
 
@@ -30,27 +31,33 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 //Hextech runes replace class talents while the hextech dungeon challenge is active.
-//They are offered when spending rune points and apply a permanent bonus to the hero.
+//The offers are rolled once when the run starts and then stay fixed, just like class talents.
 public enum HextechRune {
 
 	//common
 	VITALITY( RuneRarity.COMMON, 40, 0 ),
 	PRECISION( RuneRarity.COMMON, 40, 1 ),
 	AGILITY( RuneRarity.COMMON, 40, 2 ),
+	TOUGHNESS( RuneRarity.COMMON, 40, 3 ),
 
 	//uncommon
-	CARAPACE( RuneRarity.UNCOMMON, 26, 3 ),
-	MIGHT( RuneRarity.UNCOMMON, 26, 9 ),
+	VIGOR( RuneRarity.UNCOMMON, 26, 4 ),
+	CARAPACE( RuneRarity.UNCOMMON, 26, 9 ),
+	MIGHT( RuneRarity.UNCOMMON, 26, 10 ),
 
 	//rare
-	HUNTER( RuneRarity.RARE, 14, 4 ),
-	SHADOWSTEP( RuneRarity.RARE, 14, 5 ),
+	HUNTER( RuneRarity.RARE, 14, 5 ),
+	SHADOWSTEP( RuneRarity.RARE, 14, 6 ),
+	BULWARK( RuneRarity.RARE, 14, 11 ),
 
 	//epic
-	TITAN( RuneRarity.EPIC, 6, 6 ),
+	TITAN( RuneRarity.EPIC, 6, 7 ),
 
 	//legendary
-	IMMORTAL( RuneRarity.LEGENDARY, 2, 7 );
+	IMMORTAL( RuneRarity.LEGENDARY, 2, 8 );
+
+	//how many runes each talent tier offers
+	public static final int OFFERS_PER_TIER = 3;
 
 	public final RuneRarity rarity;
 	public final float weight;
@@ -76,6 +83,10 @@ public enum HextechRune {
 			case VITALITY:
 				hero.HT += 8;
 				hero.HP = Math.min( hero.HT, hero.HP + 8 );
+				break;
+			case VIGOR:
+				hero.HT += 12;
+				hero.HP = Math.min( hero.HT, hero.HP + 12 );
 				break;
 			case TITAN:
 				hero.HT += 20;
@@ -111,51 +122,50 @@ public enum HextechRune {
 
 	public int armorBonus() {
 		switch (this) {
+			case TOUGHNESS: return 1;
 			case CARAPACE: return 2;
+			case BULWARK: return 3;
 			case IMMORTAL: return 2;
 			default: return 0;
 		}
 	}
 
-	//rolls distinct runes for a tier, weighted by rarity. The roll is seeded per tier and per
-	//number of runes already taken from that tier, so reopening the window shows the same offers.
-	public static ArrayList<HextechRune> rollOffers( Hero hero, int tier, int count ) {
-		return rollOffers( hero, tier, count, null );
-	}
-
-	public static ArrayList<HextechRune> rollOffers( Hero hero, int tier, int count, ArrayList<HextechRune> exclude ) {
+	//rolls the fixed rune offers for a whole run: one list per talent tier.
+	//Uses its own rng stream so level generation is unaffected.
+	public static ArrayList<ArrayList<HextechRune>> generateRunOffers( Hero hero ) {
 		ArrayList<HextechRune> pool = new ArrayList<>();
 		for (HextechRune rune : values()) {
-			if ((hero == null || !hero.runes.contains( rune ))
-					&& (exclude == null || !exclude.contains( rune ))) {
+			if (hero == null || !hero.runes.contains( rune )) {
 				pool.add( rune );
 			}
 		}
 
-		long seed = Dungeon.seed * 31L + tier * 7919L
-				+ (hero != null ? hero.runePointsSpent[tier] : 0) * 104729L;
+		ArrayList<ArrayList<HextechRune>> offers = new ArrayList<>();
 
-		ArrayList<HextechRune> offers = new ArrayList<>();
-		Random.pushGenerator( seed );
+		Random.pushGenerator( Dungeon.seed * 131L + 7777L );
 		try {
-			while (offers.size() < count && !pool.isEmpty()) {
-				float total = 0;
-				for (HextechRune rune : pool) {
-					total += rune.weight;
-				}
-
-				float roll = Random.Float( total );
-				HextechRune picked = pool.get( pool.size() - 1 );
-				for (HextechRune rune : pool) {
-					roll -= rune.weight;
-					if (roll < 0) {
-						picked = rune;
-						break;
+			for (int tier = 0; tier < Talent.MAX_TALENT_TIERS; tier++) {
+				ArrayList<HextechRune> tierOffers = new ArrayList<>();
+				for (int i = 0; i < OFFERS_PER_TIER && !pool.isEmpty(); i++) {
+					float total = 0;
+					for (HextechRune rune : pool) {
+						total += rune.weight;
 					}
-				}
 
-				offers.add( picked );
-				pool.remove( picked );
+					float roll = Random.Float( total );
+					HextechRune picked = pool.get( pool.size() - 1 );
+					for (HextechRune rune : pool) {
+						roll -= rune.weight;
+						if (roll < 0) {
+							picked = rune;
+							break;
+						}
+					}
+
+					tierOffers.add( picked );
+					pool.remove( picked );
+				}
+				offers.add( tierOffers );
 			}
 		} finally {
 			Random.popGenerator();
