@@ -61,18 +61,13 @@ public enum HextechRune {
 	FROSTBITE( 4 ),
 	IGNITION( 5 ),
 	VENOM( 6 ),
-	CONCUSSION( 7 ),
 	KNOCKBACK( 8 ),
 	SIPHON( 9 ),
 	WHIRLWIND( 10 ),
 	LACERATE( 11 ),
-	ENFEEBLE( 12 ),
-	ARCLIGHT( 13 ),
 	MARKSMAN( 14 ),
 	BRAWLER( 15 ),
 	FIRSTBLOOD( 16 ),
-	INERTIA( 17 ),
-	OVERWHELM( 18 ),
 
 	//---- on damaged ----
 	THORNS( 19 ),
@@ -85,38 +80,24 @@ public enum HextechRune {
 	PHASE( 26 ),
 	ADRENALINE( 27 ),
 	STONEFORM( 28 ),
-	RECOIL( 29 ),
-	BLOODPRICE( 30 ),
-	GRIT( 31 ),
-	ARMORED_SOUL( 32 ),
 
 	//---- on kill ----
 	SOULDRINK( 33 ),
 	SOULSHIELD( 34 ),
 	RAMPAGE( 35 ),
-	SCAVENGER( 36 ),
 	BOUNTY( 37 ),
 	KILLHASTE( 38 ),
 	VANISH( 39 ),
 	CORPSEBURST( 40 ),
-	SOULCHAIN( 41 ),
-	REAPER( 42 ),
-	FEAST( 43 ),
-	MOMENTUM_KILL( 44 ),
 
 	//---- on turn ----
 	AURA( 45 ),
 	VIGOR( 46 ),
 	WANDSURGE( 47 ),
 	SHIELDFLOW( 48 ),
-	HUNT( 49 ),
 	FOCUS( 50 ),
 	MEDITATE( 51 ),
 	PREDATOR( 52 ),
-	SPIKES( 53 ),
-	BLOOM( 54 ),
-	SIPHON_TURN( 55 ),
-	OVERCHARGE( 56 ),
 
 	//---- on new floor ----
 	WARD( 57 ),
@@ -132,7 +113,6 @@ public enum HextechRune {
 	GREED( 65 ),
 	APPRAISE( 66 ),
 	HOARDER( 67 ),
-	LUCKY( 68 ),
 
 	//---- playstyle changers ----
 	SIZE_SHIFT( 69 ),
@@ -435,9 +415,6 @@ public enum HextechRune {
 					case VENOM:
 						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Poison.class ).set( 2f + p );
 						break;
-					case CONCUSSION:
-						if (Random.Float() < 0.05f * p) Buff.affect( enemy, Paralysis.class, 1f );
-						break;
 					case KNOCKBACK:
 						if (Random.Float() < 0.1f * p) push( hero, enemy );
 						break;
@@ -455,15 +432,6 @@ public enum HextechRune {
 					case LACERATE:
 						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Bleeding.class ).set( 2f * p );
 						break;
-					case ENFEEBLE:
-						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Weakness.class, 3f + p );
-						break;
-					case ARCLIGHT:
-						if (Random.Float() < 0.2f) {
-							Char nearest = nearestOther( hero, enemy );
-							if (nearest != null) strike( hero, nearest, 2 * p );
-						}
-						break;
 					case MARKSMAN:
 						if (hero.belongings.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon) {
 							strike( hero, enemy, 3 * p );
@@ -474,26 +442,11 @@ public enum HextechRune {
 							strike( hero, enemy, 4 * p );
 						}
 						break;
-					case INERTIA:
-						if (count( hero, INERTIA, 1 ) % 3 == 0) strike( hero, enemy, 3 * p );
-						break;
-					case OVERWHELM:
-						if (enemy.HP * 1f / enemy.HT > hero.HP * 1f / hero.HT) strike( hero, enemy, 3 * p );
-						break;
 					case VENGEANCE:
 						if (count( hero, VENGEANCE ) > 0) {
 							count( hero, VENGEANCE, -1 );
 							strike( hero, enemy, 3 * p );
 						}
-						break;
-					case SOULCHAIN:
-						if (count( hero, SOULCHAIN ) > 0) {
-							count( hero, SOULCHAIN, -1 );
-							strike( hero, enemy, Math.max( 1, dmg ) );
-						}
-						break;
-					case BLOODPRICE:
-						strike( hero, enemy, (int)(p * 2 * (1f - hero.HP * 1f / hero.HT)) );
 						break;
 					case BLOODTHIRST:
 						if (flagged( hero, BLOODTHIRST )) {
@@ -622,9 +575,6 @@ public enum HextechRune {
 					case SECONDWIND:
 						hero.HP = Math.min( hero.HT, hero.HP + 2 * p );
 						break;
-					case GRIT:
-						if (hero.HP < hero.HT * 0.5f) hero.HP = Math.min( hero.HT, hero.HP + p );
-						break;
 					case TERROR:
 						if (src instanceof Char && Random.Float() < 0.08f * p) Buff.affect( (Char) src, Vertigo.class, 2f + p );
 						break;
@@ -636,14 +586,6 @@ public enum HextechRune {
 						break;
 					case STONEFORM:
 						if (Random.Float() < 0.08f * p) Buff.affect( hero, Invisibility.class, 1f + p );
-						break;
-					case RECOIL:
-						if (src instanceof Char && Dungeon.level.distance( hero.pos, ((Char) src).pos ) > 1) {
-							strike( hero, (Char) src, dmg * 3 * p / 10 );
-						}
-						break;
-					case ARMORED_SOUL:
-						if (count( hero, ARMORED_SOUL, 1 ) % 5 == 0) shield( hero, 3 * p );
 						break;
 					default:
 						break;
@@ -666,22 +608,11 @@ public enum HextechRune {
 
 				switch (e.getValue()) {
 					case SOULDRINK:
-					case FEAST:
-						hero.HP = Math.min( hero.HT, hero.HP + 3 * p );
-						break;
 					case SOULSHIELD:
 						shield( hero, 4 * p );
 						break;
 					case RAMPAGE:
 						count( hero, RAMPAGE, 1 );
-						break;
-					case SCAVENGER:
-						if (Random.Float() < 0.1f * p) {
-							com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty food =
-									new com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty();
-							food.quantity( p ).identify();
-							food.collect();
-						}
 						break;
 					case BOUNTY:
 						com.shatteredpixel.shatteredpixeldungeon.items.Gold gold =
@@ -696,14 +627,6 @@ public enum HextechRune {
 						Buff.affect( hero, Invisibility.class, 2f + p );
 						break;
 					case CORPSEBURST:
-					case REAPER:
-						for (int i : PathFinder.NEIGHBOURS8) {
-							Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( enemy.pos + i );
-							if (other != null && other != hero && other.isAlive() && other instanceof Mob) {
-								strike( hero, other, 4 * p );
-							}
-						}
-						break;
 					case BLOODTHIRST:
 						if (count( hero, BLOODTHIRST, 1 ) % 3 == 0) {
 							setFlag( hero, BLOODTHIRST );
@@ -719,12 +642,6 @@ public enum HextechRune {
 							blinkNearby( hero );
 							Buff.affect( hero, Haste.class, 1f );
 						}
-						break;
-					case SOULCHAIN:
-						count( hero, SOULCHAIN, 1 );
-						break;
-					case MOMENTUM_KILL:
-						count( hero, MOMENTUM_KILL, 1 );
 						break;
 					default:
 						break;
@@ -758,22 +675,9 @@ public enum HextechRune {
 							}
 						}
 	break;
-					case SPIKES:
-						if (turn % 2 == 0) {
-							for (int i : PathFinder.NEIGHBOURS8) {
-								Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( hero.pos + i );
-								if (other != null && other.isAlive() && other instanceof Mob) {
-									strike( hero, other, p );
-								}
-							}
-						}
-						break;
 					case VIGOR:
 						if (turn % 8 == 0) hero.HP = Math.min( hero.HT, hero.HP + 2 * p );
 	break;
-					case SIPHON_TURN:
-						if (turn % 20 == 0) hero.HP = Math.min( hero.HT, hero.HP + 5 * p );
-						break;
 					case WANDSURGE:
 						if (turn % 12 == 0) {
 							for (com.shatteredpixel.shatteredpixeldungeon.items.Item it : hero.belongings.backpack.items) {
@@ -783,26 +687,8 @@ public enum HextechRune {
 							}
 						}
 	break;
-					case OVERCHARGE:
-						if (turn % 12 == 0) {
-							for (com.shatteredpixel.shatteredpixeldungeon.items.Item it : hero.belongings.backpack.items) {
-								if (it instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) {
-									((com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) it).charge( hero );
-								}
-							}
-							hero.HP = Math.min( hero.HT, hero.HP + p );
-						}
-						break;
 					case SHIELDFLOW:
 						if (turn % 10 == 0) shield( hero, 2 * p );
-						break;
-					case HUNT:
-						if (turn % 15 == 0) {
-							Char nearest = nearestOther( hero, null );
-							if (nearest != null && nearest.sprite != null) {
-								nearest.sprite.flash();
-							}
-						}
 						break;
 					case FOCUS:
 						if (turn % 12 == 0) Buff.affect( hero, Haste.class, 1f );
@@ -813,9 +699,6 @@ public enum HextechRune {
 							shield( hero, p );
 						}
 	break;
-					case BLOOM:
-						if (turn % 15 == 0) shield( hero, 2 * p );
-						break;
 					case PREDATOR:
 						if (count( hero, PREDATOR, 1 ) % 10 == 0) shield( hero, 5 * p );
 						break;
@@ -927,9 +810,6 @@ public enum HextechRune {
 					if (Random.Float() < 0.1f * p && item.isUpgradable()) {
 						item.upgrade( p );
 					}
-					break;
-				case LUCKY:
-					if (Random.Float() < 0.1f * p) item.upgrade( 1 );
 					break;
 				case GREED:
 					if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.Gold) {
