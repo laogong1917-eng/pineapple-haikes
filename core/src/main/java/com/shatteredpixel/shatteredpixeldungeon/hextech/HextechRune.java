@@ -137,7 +137,11 @@ public enum HextechRune {
 	//---- playstyle changers ----
 	SIZE_SHIFT( 69 ),
 	LONG_SHOT( 70 ),
-	GLASS_CANNON( 71 );
+	GLASS_CANNON( 71 ),
+	ECHO( 72 ),
+	SACRIFICE( 73 ),
+	ETHEREAL( 74 ),
+	LIGHTFOOT( 75 );
 
 	public final int icon;
 
@@ -245,7 +249,10 @@ public enum HextechRune {
 	}
 
 	public static float damageTakenMultiplier( Hero hero ) {
-		return has( hero, GLASS_CANNON ) ? 1.5f : 1f;
+		float m = 1f;
+		if (has( hero, GLASS_CANNON )) m *= 1.5f;
+		if (has( hero, ETHEREAL )) m *= 0.75f;
+		return m;
 	}
 
 	public static float attackDelayMultiplier( Hero hero ) {
@@ -320,6 +327,7 @@ public enum HextechRune {
 	}
 
 	private static void shield( Hero hero, int amount ) {
+		if (has( hero, ETHEREAL )) return;
 		Buff.affect( hero, Barrier.class ).setShield( barrier( hero ) + amount );
 	}
 
@@ -431,6 +439,9 @@ public enum HextechRune {
 						break;
 					case BLOODPRICE:
 						strike( hero, enemy, (int)(p * 2 * (1f - hero.HP * 1f / hero.HT)) );
+						break;
+					case ECHO:
+						if (Random.Float() < 0.2f) strike( hero, enemy, Math.max( 1, dmg / 2 ) );
 						break;
 					case RAMPAGE:
 						strike( hero, enemy, count( hero, RAMPAGE ) * 2 * p );
@@ -730,6 +741,9 @@ public enum HextechRune {
 					break;
 				case SIZE_SHIFT:
 					count( hero, SIZE_SHIFT, 1 );
+					break;
+				case SACRIFICE:
+					hero.HP = Math.max( 1, hero.HP - hero.HT * 15 / 100 );
 					break;
 				case LONG_SHOT:
 					Buff.affect( hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision.class, 9999f );
