@@ -340,6 +340,7 @@ public enum HextechRune {
 
 	private static final java.util.WeakHashMap<Hero, java.util.HashSet<HextechRune>> flags = new java.util.WeakHashMap<>();
 	private static final java.util.WeakHashMap<Hero, Integer> lastPos = new java.util.WeakHashMap<>();
+	private static final java.util.WeakHashMap<Hero, Integer> lastDepth = new java.util.WeakHashMap<>();
 
 	public static void onTurnTerritory( Hero hero ) {
 		int p = points( hero, TERRITORY );
@@ -706,6 +707,12 @@ public enum HextechRune {
 		int turn = (turns.get( hero ) == null ? 0 : turns.get( hero )) + 1;
 		turns.put( hero, turn );
 		try {
+			Integer lastFloor = lastDepth.get( hero );
+			if (lastFloor == null || lastFloor != Dungeon.depth) {
+				lastDepth.put( hero, Dungeon.depth );
+				onNewFloor( hero );
+			}
+
 			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
 				int p = hero.pointsInTalent( e.getKey() );
 				if (p <= 0) continue;
