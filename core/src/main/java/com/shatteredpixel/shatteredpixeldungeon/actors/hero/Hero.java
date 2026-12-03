@@ -539,7 +539,7 @@ public class Hero extends Char {
 	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
 		//long shot: melee range targets cannot be attacked
 		if (HextechRune.has( this, HextechRune.LONG_SHOT )
-				&& enemy != null && Dungeon.level.distance( pos, enemy.pos ) < 4) {
+				&& enemy != null && Dungeon.level.distance( pos, enemy.pos ) < HextechRune.longShotMinRange( this )) {
 			return false;
 		}
 		boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
@@ -2002,7 +2002,7 @@ public class Hero extends Char {
 		if (ch != null && ch != this && ch.alignment == Alignment.ENEMY
 				&& HextechRune.has( this, HextechRune.LONG_SHOT )) {
 			int dist = Dungeon.level.distance( pos, cell );
-			if (dist < 4) {
+			if (dist < HextechRune.longShotMinRange( this )) {
 				return true;
 			}
 			if (dist <= 6 + HextechRune.points( this, HextechRune.LONG_SHOT ) && HextechRune.clearShot( this, cell )) {

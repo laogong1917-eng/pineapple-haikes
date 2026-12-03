@@ -269,6 +269,10 @@ public enum HextechRune {
 	}
 
 	//straight line of sight, blocked by impassable terrain
+	public static int longShotMinRange( Hero hero ) {
+		return Math.max( 1, 4 - points( hero, LONG_SHOT ) );
+	}
+
 	public static boolean clearShot( Hero hero, int target ) {
 		int w = Dungeon.level.width();
 		int x0 = hero.pos % w, y0 = hero.pos / w;
