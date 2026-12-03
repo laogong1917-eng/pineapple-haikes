@@ -28,45 +28,46 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
-//Hextech runes replace class talents while the hextech dungeon challenge is active.
-//The offers are rolled once when the run starts and then stay fixed, just like class talents.
+//In the hextech dungeon every talent slot is replaced by a random hextech rune.
+//The talent system itself is untouched: the same slots, tiers, points and UI are used,
+//only the rune's effect, name and icon differ from the class talent normally found there.
 public enum HextechRune {
 
-	//common
-	VITALITY( RuneRarity.COMMON, 40, 0 ),
-	PRECISION( RuneRarity.COMMON, 40, 1 ),
-	AGILITY( RuneRarity.COMMON, 40, 2 ),
-	TOUGHNESS( RuneRarity.COMMON, 40, 3 ),
+	VITALITY( RuneRarity.COMMON, 0, Effect.MAX_HP, 6 ),
+	PRECISION( RuneRarity.COMMON, 1, Effect.ACCURACY, 2 ),
+	AGILITY( RuneRarity.COMMON, 2, Effect.EVASION, 2 ),
+	TOUGHNESS( RuneRarity.COMMON, 3, Effect.ARMOR, 1 ),
 
-	//uncommon
-	VIGOR( RuneRarity.UNCOMMON, 26, 4 ),
-	CARAPACE( RuneRarity.UNCOMMON, 26, 9 ),
-	MIGHT( RuneRarity.UNCOMMON, 26, 10 ),
+	VIGOR( RuneRarity.UNCOMMON, 4, Effect.MAX_HP, 9 ),
+	CARAPACE( RuneRarity.UNCOMMON, 9, Effect.ARMOR, 2 ),
+	MIGHT( RuneRarity.UNCOMMON, 10, Effect.STRENGTH, 1 ),
 
-	//rare
-	HUNTER( RuneRarity.RARE, 14, 5 ),
-	SHADOWSTEP( RuneRarity.RARE, 14, 6 ),
-	BULWARK( RuneRarity.RARE, 14, 11 ),
+	HUNTER( RuneRarity.RARE, 5, Effect.ACCURACY, 3 ),
+	SHADOWSTEP( RuneRarity.RARE, 6, Effect.EVASION, 3 ),
+	BULWARK( RuneRarity.RARE, 11, Effect.ARMOR, 3 ),
 
-	//epic
-	TITAN( RuneRarity.EPIC, 6, 7 ),
+	TITAN( RuneRarity.EPIC, 7, Effect.MAX_HP, 12 ),
 
-	//legendary
-	IMMORTAL( RuneRarity.LEGENDARY, 2, 8 );
+	IMMORTAL( RuneRarity.LEGENDARY, 8, Effect.MAX_HP, 18 );
 
-	//how many runes each talent tier offers
-	public static final int OFFERS_PER_TIER = 3;
+	public enum Effect {
+		MAX_HP, ACCURACY, EVASION, ARMOR, STRENGTH
+	}
 
 	public final RuneRarity rarity;
-	public final float weight;
 	public final int icon;
+	public final Effect effect;
+	public final int perPoint;
 
-	HextechRune( RuneRarity rarity, float weight, int icon ) {
+	HextechRune( RuneRarity rarity, int icon, Effect effect, int perPoint ) {
 		this.rarity = rarity;
-		this.weight = weight;
 		this.icon = icon;
+		this.effect = effect;
+		this.perPoint = perPoint;
 	}
 
 	public String title() {
@@ -74,103 +75,88 @@ public enum HextechRune {
 	}
 
 	public String desc() {
-		return Messages.get( HextechRune.class, name().toLowerCase( Locale.ENGLISH ) + "_desc" );
+		return Messages.get( HextechRune.class, name().toLowerCase( Locale.ENGLISH ) + "_desc", perPoint );
 	}
 
-	//immediate effects; passive bonuses are read from the hero's rune list
-	public void apply( Hero hero ) {
-		switch (this) {
-			case VITALITY:
-				hero.HT += 8;
-				hero.HP = Math.min( hero.HT, hero.HP + 8 );
+	public static HextechRune forTalent( Hero hero, Talent talent ) {
+		if (hero == null || talent == null) {
+			return null;
+		}
+		return hero.runeMap.get( talent );
+	}
+
+	//rolls one rune for every talent slot the hero has, once, at the start of a run
+	public static LinkedHashMap<Talent, HextechRune> rollForRun( Hero hero ) {
+		LinkedHashMap<Talent, HextechRune> map = new LinkedHashMap<>();
+
+		Random.pushGenerator( Dungeon.seed * 131L + 7777L );
+		try {
+			for (LinkedHashMap<Talent, Integer> tier : hero.talents) {
+				for (Talent talent : tier.keySet()) {
+					map.put( talent, random( map ) );
+				}
+			}
+		} finally {
+			Random.popGenerator();
+		}
+
+		return map;
+	}
+
+	private static HextechRune random( LinkedHashMap<Talent, HextechRune> used ) {
+		ArrayList<HextechRune> pool = new ArrayList<>();
+		for (HextechRune rune : values()) {
+			if (!used.containsValue( rune )) {
+				pool.add( rune );
+			}
+		}
+		if (pool.isEmpty()) {
+			pool.add( values()[Random.Int( values().length )] );
+		}
+		return pool.get( Random.Int( pool.size() ) );
+	}
+
+	//immediate effects on upgrading a talent point; passive bonuses are computed from the map
+	public static void applyUpgrade( Hero hero, Talent talent ) {
+		HextechRune rune = hero.runeMap.get( talent );
+		if (rune == null) {
+			return;
+		}
+		switch (rune.effect) {
+			case MAX_HP:
+				hero.HT += rune.perPoint;
+				hero.HP = Math.min( hero.HT, hero.HP + rune.perPoint );
 				break;
-			case VIGOR:
-				hero.HT += 12;
-				hero.HP = Math.min( hero.HT, hero.HP + 12 );
-				break;
-			case TITAN:
-				hero.HT += 20;
-				hero.HP = Math.min( hero.HT, hero.HP + 20 );
-				break;
-			case IMMORTAL:
-				hero.HT += 30;
-				hero.HP = Math.min( hero.HT, hero.HP + 30 );
-				break;
-			case MIGHT:
-				hero.STR++;
+			case STRENGTH:
+				hero.STR += rune.perPoint;
 				break;
 			default:
 				break;
 		}
 	}
 
-	public int accuracyBonus() {
-		switch (this) {
-			case PRECISION: return 2;
-			case HUNTER: return 4;
-			default: return 0;
-		}
+	public static int accuracyBonus( Hero hero ) {
+		return totalBonus( hero, Effect.ACCURACY );
 	}
 
-	public int evasionBonus() {
-		switch (this) {
-			case AGILITY: return 2;
-			case SHADOWSTEP: return 4;
-			default: return 0;
-		}
+	public static int evasionBonus( Hero hero ) {
+		return totalBonus( hero, Effect.EVASION );
 	}
 
-	public int armorBonus() {
-		switch (this) {
-			case TOUGHNESS: return 1;
-			case CARAPACE: return 2;
-			case BULWARK: return 3;
-			case IMMORTAL: return 2;
-			default: return 0;
-		}
+	public static int armorBonus( Hero hero ) {
+		return totalBonus( hero, Effect.ARMOR );
 	}
 
-	//rolls the fixed rune offers for a whole run: one list per talent tier.
-	//Uses its own rng stream so level generation is unaffected.
-	public static ArrayList<ArrayList<HextechRune>> generateRunOffers( Hero hero ) {
-		ArrayList<HextechRune> pool = new ArrayList<>();
-		for (HextechRune rune : values()) {
-			if (hero == null || !hero.runes.contains( rune )) {
-				pool.add( rune );
+	private static int totalBonus( Hero hero, Effect effect ) {
+		if (hero == null) {
+			return 0;
+		}
+		int total = 0;
+		for (Map.Entry<Talent, HextechRune> entry : hero.runeMap.entrySet()) {
+			if (entry.getValue().effect == effect) {
+				total += entry.getValue().perPoint * hero.pointsInTalent( entry.getKey() );
 			}
 		}
-
-		ArrayList<ArrayList<HextechRune>> offers = new ArrayList<>();
-
-		Random.pushGenerator( Dungeon.seed * 131L + 7777L );
-		try {
-			for (int tier = 0; tier < Talent.MAX_TALENT_TIERS; tier++) {
-				ArrayList<HextechRune> tierOffers = new ArrayList<>();
-				for (int i = 0; i < OFFERS_PER_TIER && !pool.isEmpty(); i++) {
-					float total = 0;
-					for (HextechRune rune : pool) {
-						total += rune.weight;
-					}
-
-					float roll = Random.Float( total );
-					HextechRune picked = pool.get( pool.size() - 1 );
-					for (HextechRune rune : pool) {
-						roll -= rune.weight;
-						if (roll < 0) {
-							picked = rune;
-							break;
-						}
-					}
-
-					tierOffers.add( picked );
-					pool.remove( picked );
-				}
-				offers.add( tierOffers );
-			}
-		} finally {
-			Random.popGenerator();
-		}
-
-		return offers;
+		return total;
 	}
 }

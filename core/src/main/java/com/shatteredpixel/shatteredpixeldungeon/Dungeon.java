@@ -286,7 +286,7 @@ public class Dungeon {
 		
 		GamesInProgress.selectedClass.initHero( hero );
 
-		hero.runeOffers = HextechRune.generateRunOffers( hero );
+		hero.runeMap = HextechRune.rollForRun( hero );
 	}
 
 	public static boolean isChallenged( int mask ) {

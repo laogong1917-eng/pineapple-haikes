@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -36,7 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.HextechTalentsPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -116,9 +114,7 @@ public class WndHero extends WndTabbed {
 		layoutTabs();
 
 		talents.setRect(0, 0, WIDTH, HEIGHT);
-		if (talents.pane != null) {
-			talents.pane.scrollTo(0, talents.pane.content().height() - talents.pane.height());
-		}
+		talents.pane.scrollTo(0, talents.pane.content().height() - talents.pane.height());
 		talents.layout();
 
 		select( lastIdx );
@@ -255,29 +251,18 @@ public class WndHero extends WndTabbed {
 	public class TalentsTab extends Component {
 
 		TalentsPane pane;
-		HextechTalentsPane runePane;
 
 		@Override
 		protected void createChildren() {
 			super.createChildren();
-			if (Dungeon.isChallenged(Challenges.HAIKES)) {
-				//hextech dungeon: talent points buy random hextech runes instead of class talents
-				runePane = new HextechTalentsPane();
-				add(runePane);
-			} else {
-				pane = new TalentsPane(TalentButton.Mode.UPGRADE);
-				add(pane);
-			}
+			pane = new TalentsPane(TalentButton.Mode.UPGRADE);
+			add(pane);
 		}
 
 		@Override
 		protected void layout() {
 			super.layout();
-			if (runePane != null) {
-				runePane.setRect(x, y, width, height);
-			} else {
-				pane.setRect(x, y, width, height);
-			}
+			pane.setRect(x, y, width, height);
 		}
 
 	}
