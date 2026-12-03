@@ -838,6 +838,15 @@ public abstract class Char extends Actor {
 			return;
 		}
 
+		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && this != src){
+			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onHit(
+					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) src, this, dmg );
+		}
+		if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && src != this){
+			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onDamaged(
+					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg, src );
+		}
+
 		if (!(src instanceof LifeLink || src instanceof Hunger) && buff(LifeLink.class) != null){
 			HashSet<LifeLink> links = buffs(LifeLink.class);
 			for (LifeLink link : links.toArray(new LifeLink[0])){
@@ -1120,6 +1129,10 @@ public abstract class Char extends Actor {
 	}
 	
 	public void die( Object src ) {
+		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && this != src){
+			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onKill(
+					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) src, this );
+		}
 		//something else is forcing death, so remove death mark to prevent conflicts
 		if (buff(DeathMark.DeathMarkTracker.class) != null){
 			buff(DeathMark.DeathMarkTracker.class).detachOnDeath();

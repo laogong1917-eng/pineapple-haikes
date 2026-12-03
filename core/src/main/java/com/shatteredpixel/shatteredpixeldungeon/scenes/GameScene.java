@@ -246,6 +246,12 @@ public class GameScene extends PixelScene {
 
 		scene = this;
 
+		if (com.watabou.utils.DeviceCompat.isDebug()) {
+			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onNewFloor( com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero );
+		} else {
+			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onNewFloor( com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero );
+		}
+
 		terrain = new Group();
 		add( terrain );
 

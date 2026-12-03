@@ -22,9 +22,26 @@
 package com.shatteredpixel.shatteredpixeldungeon.hextech;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -37,37 +54,90 @@ import java.util.Map;
 //only the rune's effect, name and icon differ from the class talent normally found there.
 public enum HextechRune {
 
-	VITALITY( RuneRarity.COMMON, 174, Effect.MAX_HP, 6 ),
-	PRECISION( RuneRarity.COMMON, 161, Effect.ACCURACY, 2 ),
-	AGILITY( RuneRarity.COMMON, 97, Effect.EVASION, 2 ),
-	TOUGHNESS( RuneRarity.COMMON, 163, Effect.ARMOR, 1 ),
+	//---- on hit ----
+	CRITICAL( 1 ),
+	EXECUTIONER( 2 ),
+	AMBUSH( 3 ),
+	FROSTBITE( 4 ),
+	IGNITION( 5 ),
+	VENOM( 6 ),
+	CONCUSSION( 7 ),
+	KNOCKBACK( 8 ),
+	SIPHON( 9 ),
+	WHIRLWIND( 10 ),
+	LACERATE( 11 ),
+	ENFEEBLE( 12 ),
+	ARCLIGHT( 13 ),
+	MARKSMAN( 14 ),
+	BRAWLER( 15 ),
+	FIRSTBLOOD( 16 ),
+	INERTIA( 17 ),
+	OVERWHELM( 18 ),
 
-	VIGOR( RuneRarity.UNCOMMON, 0, Effect.MAX_HP, 9 ),
-	CARAPACE( RuneRarity.UNCOMMON, 175, Effect.ARMOR, 2 ),
-	MIGHT( RuneRarity.UNCOMMON, 10, Effect.STRENGTH, 1 ),
+	//---- on damaged ----
+	THORNS( 19 ),
+	BULWARK( 20 ),
+	LASTSTAND( 21 ),
+	DEFLECTION( 22 ),
+	VENGEANCE( 23 ),
+	SECONDWIND( 24 ),
+	TERROR( 25 ),
+	PHASE( 26 ),
+	ADRENALINE( 27 ),
+	STONEFORM( 28 ),
+	RECOIL( 29 ),
+	BLOODPRICE( 30 ),
+	GRIT( 31 ),
+	ARMORED_SOUL( 32 ),
 
-	HUNTER( RuneRarity.RARE, 167, Effect.ACCURACY, 3 ),
-	SHADOWSTEP( RuneRarity.RARE, 166, Effect.EVASION, 3 ),
-	BULWARK( RuneRarity.RARE, 99, Effect.ARMOR, 3 ),
+	//---- on kill ----
+	SOULDRINK( 33 ),
+	SOULSHIELD( 34 ),
+	RAMPAGE( 35 ),
+	SCAVENGER( 36 ),
+	BOUNTY( 37 ),
+	KILLHASTE( 38 ),
+	VANISH( 39 ),
+	CORPSEBURST( 40 ),
+	SOULCHAIN( 41 ),
+	REAPER( 42 ),
+	FEAST( 43 ),
+	MOMENTUM_KILL( 44 ),
 
-	TITAN( RuneRarity.EPIC, 96, Effect.MAX_HP, 12 ),
+	//---- on turn ----
+	AURA( 45 ),
+	VIGOR( 46 ),
+	WANDSURGE( 47 ),
+	SHIELDFLOW( 48 ),
+	HUNT( 49 ),
+	FOCUS( 50 ),
+	MEDITATE( 51 ),
+	PREDATOR( 52 ),
+	SPIKES( 53 ),
+	BLOOM( 54 ),
+	SIPHON_TURN( 55 ),
+	OVERCHARGE( 56 ),
 
-	IMMORTAL( RuneRarity.LEGENDARY, 168, Effect.MAX_HP, 18 );
+	//---- on new floor ----
+	WARD( 57 ),
+	SWIFT( 58 ),
+	VEIL( 59 ),
+	CARTOGRAPHY( 60 ),
+	SCOUT( 61 ),
+	SUPPLY( 62 ),
+	SANCTUARY( 63 ),
+	RESOLVE( 64 ),
 
-	public enum Effect {
-		MAX_HP, ACCURACY, EVASION, ARMOR, STRENGTH
-	}
+	//---- on pickup ----
+	GREED( 65 ),
+	APPRAISE( 66 ),
+	HOARDER( 67 ),
+	LUCKY( 68 );
 
-	public final RuneRarity rarity;
 	public final int icon;
-	public final Effect effect;
-	public final int perPoint;
 
-	HextechRune( RuneRarity rarity, int icon, Effect effect, int perPoint ) {
-		this.rarity = rarity;
-		this.icon = icon;
-		this.effect = effect;
-		this.perPoint = perPoint;
+	HextechRune( int order ) {
+		this.icon = order - 1;
 	}
 
 	public String title() {
@@ -75,8 +145,10 @@ public enum HextechRune {
 	}
 
 	public String desc() {
-		return Messages.get( HextechRune.class, name().toLowerCase( Locale.ENGLISH ) + "_desc", perPoint );
+		return Messages.get( HextechRune.class, name().toLowerCase( Locale.ENGLISH ) + "_desc" );
 	}
+
+	//---- assignment ----
 
 	public static HextechRune forTalent( Hero hero, Talent talent ) {
 		if (hero == null || talent == null) {
@@ -88,12 +160,12 @@ public enum HextechRune {
 			return rune;
 		}
 
-		//talents added mid-run (subclass, armor ability) get their rune the first time they're needed
+		//talents added mid-run (subclass, armor ability) get their rune when first needed
 		if (!hero.hasTalentSlot( talent )) {
 			return null;
 		}
 
-		Random.pushGenerator( Dungeon.seed * 31L + talent.ordinal() * 131L );
+		Random.pushGenerator( Dungeon.seed * 31L + talent.ordinal() * 131L + 17L );
 		try {
 			rune = random( hero.runeMap );
 		} finally {
@@ -103,7 +175,6 @@ public enum HextechRune {
 		return rune;
 	}
 
-	//rolls one rune for every talent slot the hero has, once, at the start of a run
 	public static LinkedHashMap<Talent, HextechRune> rollForRun( Hero hero ) {
 		LinkedHashMap<Talent, HextechRune> map = new LinkedHashMap<>();
 
@@ -134,47 +205,513 @@ public enum HextechRune {
 		return pool.get( Random.Int( pool.size() ) );
 	}
 
-	//immediate effects on upgrading a talent point; passive bonuses are computed from the map
-	public static void applyUpgrade( Hero hero, Talent talent ) {
-		HextechRune rune = forTalent( hero, talent );
-		if (rune == null) {
-			return;
-		}
-		switch (rune.effect) {
-			case MAX_HP:
-				hero.HT += rune.perPoint;
-				hero.HP = Math.min( hero.HT, hero.HP + rune.perPoint );
-				break;
-			case STRENGTH:
-				hero.STR += rune.perPoint;
-				break;
-			default:
-				break;
-		}
-	}
-
-	public static int accuracyBonus( Hero hero ) {
-		return totalBonus( hero, Effect.ACCURACY );
-	}
-
-	public static int evasionBonus( Hero hero ) {
-		return totalBonus( hero, Effect.EVASION );
-	}
-
-	public static int armorBonus( Hero hero ) {
-		return totalBonus( hero, Effect.ARMOR );
-	}
-
-	private static int totalBonus( Hero hero, Effect effect ) {
+	public static int points( Hero hero, HextechRune rune ) {
 		if (hero == null) {
 			return 0;
 		}
-		int total = 0;
-		for (Map.Entry<Talent, HextechRune> entry : hero.runeMap.entrySet()) {
-			if (entry.getValue().effect == effect) {
-				total += entry.getValue().perPoint * hero.pointsInTalent( entry.getKey() );
+		for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+			if (e.getValue() == rune) {
+				return hero.pointsInTalent( e.getKey() );
 			}
 		}
-		return total;
+		return 0;
+	}
+
+	public static void applyUpgrade( Hero hero, Talent talent ) {
+	}
+
+	//================================================================================
+	// hooks
+	//================================================================================
+
+	private static final java.util.WeakHashMap<Hero, java.util.HashMap<HextechRune, Integer>> counters = new java.util.WeakHashMap<>();
+	private static boolean busy = false;
+	private static final java.util.WeakHashMap<Hero, Integer> turns = new java.util.WeakHashMap<>();
+
+	private static int count( Hero hero, HextechRune rune ) {
+		java.util.HashMap<HextechRune, Integer> map = counters.get( hero );
+		if (map == null) {
+			map = new java.util.HashMap<>();
+			counters.put( hero, map );
+		}
+		Integer v = map.get( rune );
+		return v == null ? 0 : v;
+	}
+
+	private static int count( Hero hero, HextechRune rune, int delta ) {
+		java.util.HashMap<HextechRune, Integer> map = counters.get( hero );
+		if (map == null) {
+			map = new java.util.HashMap<>();
+			counters.put( hero, map );
+		}
+		int v = (map.get( rune ) == null ? 0 : map.get( rune )) + delta;
+		map.put( rune, v );
+		return v;
+	}
+
+	private static void resetCounters( Hero hero ) {
+		java.util.HashMap<HextechRune, Integer> map = counters.get( hero );
+		if (map != null) {
+			map.clear();
+		}
+	}
+
+	private static void strike( Hero hero, Char target, int dmg ) {
+		if (target != null && target.isAlive() && dmg > 0) {
+			target.damage( dmg, hero );
+		}
+	}
+
+	private static void shield( Hero hero, int amount ) {
+		Buff.affect( hero, Barrier.class ).setShield( barrier( hero ) + amount );
+	}
+
+	private static int barrier( Hero hero ) {
+		Barrier b = hero.buff( Barrier.class );
+		return b == null ? 0 : b.shielding();
+	}
+
+	private static int adj( Char c, int range ) {
+		int n = 0;
+		for (int i : PathFinder.NEIGHBOURS8) {
+			Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( c.pos + i );
+			if (other != null && other != c && other.isAlive()) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	//---- hero hits a target ----
+
+	public static void onHit( Hero hero, Char enemy, int dmg ) {
+		if (busy || hero == null || enemy == null || dmg <= 0) return;
+		busy = true;
+		try {
+			if (count( hero, FIRSTBLOOD ) == 0) {
+				count( hero, FIRSTBLOOD, 1 );
+			}
+
+			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+				int p = hero.pointsInTalent( e.getKey() );
+				if (p <= 0) continue;
+
+				switch (e.getValue()) {
+					case CRITICAL:
+						if (Random.Float() < 0.12f * p) strike( hero, enemy, dmg );
+						break;
+					case EXECUTIONER:
+						if (enemy.HP < enemy.HT * 0.3f) strike( hero, enemy, Math.max( 1, dmg * p / 2 ) );
+						break;
+					case AMBUSH:
+						if (enemy.HP >= enemy.HT) strike( hero, enemy, dmg );
+						break;
+					case FROSTBITE:
+						if (Random.Float() < 0.2f) Buff.affect( enemy, Chill.class, 3f );
+						break;
+					case IGNITION:
+						if (Random.Float() < 0.2f) Buff.affect( enemy, Burning.class ).reignite( enemy, 4f );
+						break;
+					case VENOM:
+						if (Random.Float() < 0.2f) Buff.affect( enemy, Poison.class ).set( 3f );
+						break;
+					case CONCUSSION:
+						if (Random.Float() < 0.1f) Buff.affect( enemy, Paralysis.class, 1f );
+						break;
+					case KNOCKBACK:
+						if (Random.Float() < 0.25f) push( hero, enemy );
+						break;
+					case SIPHON:
+						hero.HP = Math.min( hero.HT, hero.HP + Math.max( 1, dmg * p * 15 / 100 ) );
+						break;
+					case WHIRLWIND:
+						for (int i : PathFinder.NEIGHBOURS8) {
+							Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( enemy.pos + i );
+							if (other != null && other != hero && other != enemy && other instanceof Mob) {
+								strike( hero, other, Math.max( 1, dmg * 3 * p / 100 ) );
+							}
+						}
+						break;
+					case LACERATE:
+						if (Random.Float() < 0.2f) Buff.affect( enemy, Bleeding.class ).set( 2f * p );
+						break;
+					case ENFEEBLE:
+						if (Random.Float() < 0.25f) Buff.affect( enemy, Weakness.class, 5f );
+						break;
+					case ARCLIGHT:
+						if (Random.Float() < 0.2f) {
+							Char nearest = nearestOther( hero, enemy );
+							if (nearest != null) strike( hero, nearest, 2 * p );
+						}
+						break;
+					case MARKSMAN:
+						if (hero.belongings.attackingWeapon() instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon) {
+							strike( hero, enemy, 3 * p );
+						}
+						break;
+					case BRAWLER:
+						if (com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce.fightingUnarmed( hero )) {
+							strike( hero, enemy, 4 * p );
+						}
+						break;
+					case INERTIA:
+						if (count( hero, INERTIA, 1 ) % 3 == 0) strike( hero, enemy, 3 * p );
+						break;
+					case OVERWHELM:
+						if (enemy.HP * 1f / enemy.HT > hero.HP * 1f / hero.HT) strike( hero, enemy, 3 * p );
+						break;
+					case VENGEANCE:
+						if (count( hero, VENGEANCE ) > 0) {
+							count( hero, VENGEANCE, -1 );
+							strike( hero, enemy, 3 * p );
+						}
+						break;
+					case SOULCHAIN:
+						if (count( hero, SOULCHAIN ) > 0) {
+							count( hero, SOULCHAIN, -1 );
+							strike( hero, enemy, Math.max( 1, dmg ) );
+						}
+						break;
+					case BLOODPRICE:
+						strike( hero, enemy, (int)(p * 2 * (1f - hero.HP * 1f / hero.HT)) );
+						break;
+					case RAMPAGE:
+						strike( hero, enemy, count( hero, RAMPAGE ) * 2 * p );
+						break;
+					default:
+						break;
+				}
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	private static Char nearestOther( Hero hero, Char except ) {
+		Char best = null;
+		int bestDist = Integer.MAX_VALUE;
+		for (Char c : com.shatteredpixel.shatteredpixeldungeon.actors.Actor.chars()) {
+			if (c == hero || c == except || !c.isAlive() || !(c instanceof Mob)) continue;
+			int d = Dungeon.level.distance( hero.pos, c.pos );
+			if (d < bestDist && d <= 4) {
+				bestDist = d;
+				best = c;
+			}
+		}
+		return best;
+	}
+
+	private static void push( Hero hero, Char enemy ) {
+		int dir = Integer.signum( enemy.pos - hero.pos );
+		int cell = enemy.pos + dir;
+		if (dir != 0 && Dungeon.level.passable[cell]
+				&& com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( cell ) == null) {
+			enemy.pos = cell;
+		}
+	}
+
+	//---- hero takes damage ----
+
+	public static void onDamaged( Hero hero, int dmg, Object src ) {
+		if (busy || hero == null || dmg <= 0) return;
+		busy = true;
+		try {
+			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+				int p = hero.pointsInTalent( e.getKey() );
+				if (p <= 0) continue;
+
+				switch (e.getValue()) {
+					case THORNS:
+						if (src instanceof Char) strike( hero, (Char) src, 2 * p );
+						break;
+					case BULWARK:
+						shield( hero, 3 * p );
+						break;
+					case LASTSTAND:
+						if (hero.HP < hero.HT * 0.3f) shield( hero, 2 * p );
+						break;
+					case DEFLECTION:
+						if (count( hero, DEFLECTION, 1 ) == 1) shield( hero, dmg / 2 );
+						break;
+					case VENGEANCE:
+						count( hero, VENGEANCE, 1 );
+						break;
+					case SECONDWIND:
+						hero.HP = Math.min( hero.HT, hero.HP + 2 * p );
+						break;
+					case GRIT:
+						if (hero.HP < hero.HT * 0.5f) hero.HP = Math.min( hero.HT, hero.HP + p );
+						break;
+					case TERROR:
+						if (src instanceof Char && Random.Float() < 0.2f) Buff.affect( (Char) src, Vertigo.class, 3f );
+						break;
+					case PHASE:
+						if (Random.Float() < 0.15f) com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation.teleportChar( hero );
+						break;
+					case ADRENALINE:
+						if (Random.Float() < 0.2f) Buff.affect( hero, Haste.class, 3f );
+						break;
+					case STONEFORM:
+						if (Random.Float() < 0.2f) Buff.affect( hero, Invisibility.class, 2f );
+						break;
+					case RECOIL:
+						if (src instanceof Char && Dungeon.level.distance( hero.pos, ((Char) src).pos ) > 1) {
+							strike( hero, (Char) src, dmg * 3 * p / 10 );
+						}
+						break;
+					case ARMORED_SOUL:
+						if (count( hero, ARMORED_SOUL, 1 ) % 5 == 0) shield( hero, 3 * p );
+						break;
+					default:
+						break;
+				}
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	//---- hero kills something ----
+
+	public static void onKill( Hero hero, Char enemy ) {
+		if (busy || hero == null || enemy == null) return;
+		busy = true;
+		try {
+			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+				int p = hero.pointsInTalent( e.getKey() );
+				if (p <= 0) continue;
+
+				switch (e.getValue()) {
+					case SOULDRINK:
+					case FEAST:
+						hero.HP = Math.min( hero.HT, hero.HP + 3 * p );
+						break;
+					case SOULSHIELD:
+						shield( hero, 4 * p );
+						break;
+					case RAMPAGE:
+						count( hero, RAMPAGE, 1 );
+						break;
+					case SCAVENGER:
+						if (Random.Float() < 0.3f) {
+							com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty food =
+									new com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty();
+							food.quantity( p ).identify();
+							food.collect();
+						}
+						break;
+					case BOUNTY:
+						com.shatteredpixel.shatteredpixeldungeon.items.Gold gold =
+								new com.shatteredpixel.shatteredpixeldungeon.items.Gold();
+						gold.quantity( Random.Int( 3, 5 * p ) );
+						gold.collect();
+						break;
+					case KILLHASTE:
+						Buff.affect( hero, Haste.class, 3f );
+						break;
+					case VANISH:
+						Buff.affect( hero, Invisibility.class, 3f );
+						break;
+					case CORPSEBURST:
+					case REAPER:
+						for (int i : PathFinder.NEIGHBOURS8) {
+							Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( enemy.pos + i );
+							if (other != null && other != hero && other.isAlive() && other instanceof Mob) {
+								strike( hero, other, 4 * p );
+							}
+						}
+						break;
+					case SOULCHAIN:
+						count( hero, SOULCHAIN, 1 );
+						break;
+					case MOMENTUM_KILL:
+						count( hero, MOMENTUM_KILL, 1 );
+						break;
+					default:
+						break;
+				}
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	//---- per turn ----
+
+	public static void onTurn( Hero hero ) {
+		if (busy || hero == null) return;
+		busy = true;
+		int turn = (turns.get( hero ) == null ? 0 : turns.get( hero )) + 1;
+		turns.put( hero, turn );
+		try {
+			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+				int p = hero.pointsInTalent( e.getKey() );
+				if (p <= 0) continue;
+
+				switch (e.getValue()) {
+					case AURA:
+						if (turn % 3 == 0) {
+							for (int i : PathFinder.NEIGHBOURS8) {
+								Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( hero.pos + i );
+								if (other != null && other.isAlive() && other instanceof Mob) {
+									strike( hero, other, p );
+								}
+							}
+						}
+	break;
+					case SPIKES:
+						if (turn % 2 == 0) {
+							for (int i : PathFinder.NEIGHBOURS8) {
+								Char other = com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( hero.pos + i );
+								if (other != null && other.isAlive() && other instanceof Mob) {
+									strike( hero, other, p );
+								}
+							}
+						}
+						break;
+					case VIGOR:
+						if (turn % 8 == 0) hero.HP = Math.min( hero.HT, hero.HP + 2 * p );
+	break;
+					case SIPHON_TURN:
+						if (turn % 20 == 0) hero.HP = Math.min( hero.HT, hero.HP + 5 * p );
+						break;
+					case WANDSURGE:
+						if (turn % 12 == 0) {
+							for (com.shatteredpixel.shatteredpixeldungeon.items.Item it : hero.belongings.backpack.items) {
+								if (it instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) {
+									((com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) it).charge( hero );
+								}
+							}
+						}
+	break;
+					case OVERCHARGE:
+						if (turn % 12 == 0) {
+							for (com.shatteredpixel.shatteredpixeldungeon.items.Item it : hero.belongings.backpack.items) {
+								if (it instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) {
+									((com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) it).charge( hero );
+								}
+							}
+							hero.HP = Math.min( hero.HT, hero.HP + p );
+						}
+						break;
+					case SHIELDFLOW:
+						if (turn % 10 == 0) shield( hero, 2 * p );
+						break;
+					case HUNT:
+						if (turn % 15 == 0) {
+							Char nearest = nearestOther( hero, null );
+							if (nearest != null && nearest.sprite != null) {
+								nearest.sprite.flash();
+							}
+						}
+						break;
+					case FOCUS:
+						if (turn % 12 == 0) Buff.affect( hero, Haste.class, 1f );
+						break;
+					case MEDITATE:
+						if (turn % 15 == 0) {
+							hero.HP = Math.min( hero.HT, hero.HP + p );
+							shield( hero, p );
+						}
+	break;
+					case BLOOM:
+						if (turn % 15 == 0) shield( hero, 2 * p );
+						break;
+					case PREDATOR:
+						if (count( hero, PREDATOR, 1 ) % 10 == 0) shield( hero, 5 * p );
+						break;
+					default:
+						break;
+				}
+			}
+		} finally {
+			busy = false;
+		}
+	}
+
+	//---- entering a new floor ----
+
+	public static void onNewFloor( Hero hero ) {
+		if (hero == null) return;
+		resetCounters( hero );
+
+		for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+			int p = hero.pointsInTalent( e.getKey() );
+			if (p <= 0) continue;
+
+			switch (e.getValue()) {
+				case WARD:
+					shield( hero, 5 * p );
+					break;
+				case SWIFT:
+					Buff.affect( hero, Haste.class, 5f );
+					break;
+				case VEIL:
+					Buff.affect( hero, Invisibility.class, 5f );
+					break;
+				case CARTOGRAPHY:
+					for (int i = 0; i < Dungeon.level.length(); i++) {
+						if (Random.Float() < 0.3f * p) {
+							Dungeon.level.visited[i] = true;
+							Dungeon.level.mapped[i] = true;
+						}
+					}
+					break;
+				case SCOUT:
+					if (Dungeon.level.exit() >= 0) {
+						Dungeon.level.visited[Dungeon.level.exit()] = true;
+						Dungeon.level.mapped[Dungeon.level.exit()] = true;
+					}
+					break;
+				case SUPPLY:
+					com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty f =
+							new com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty();
+					f.quantity( p ).identify().collect();
+					break;
+				case SANCTUARY:
+					hero.HP = Math.min( hero.HT, hero.HP + 5 * p );
+					break;
+				case RESOLVE:
+					Buff.detach( hero, Poison.class );
+					Buff.detach( hero, Burning.class );
+					Buff.detach( hero, Bleeding.class );
+					Buff.detach( hero, Weakness.class );
+					Buff.detach( hero, Vertigo.class );
+					break;
+				default:
+					break;
+			}
+		}
+	}
+
+	//---- pickup ----
+
+	public static void onPickup( Hero hero, Item item ) {
+		if (hero == null || item == null) return;
+		for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
+			int p = hero.pointsInTalent( e.getKey() );
+			if (p <= 0) continue;
+
+			switch (e.getValue()) {
+				case APPRAISE:
+					if (!item.isIdentified()) item.identify();
+					break;
+				case HOARDER:
+					if (Random.Float() < 0.1f * p && item.isUpgradable()) {
+						item.upgrade( p );
+					}
+					break;
+				case LUCKY:
+					if (Random.Float() < 0.1f * p) item.upgrade( 1 );
+					break;
+				case GREED:
+					if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.Gold) {
+						((com.shatteredpixel.shatteredpixeldungeon.items.Gold) item).quantity( p );
+					}
+					break;
+				default:
+					break;
+			}
+		}
 	}
 }

@@ -600,9 +600,9 @@ public class Hero extends Char {
 		}
 		
 		if (!RingOfForce.fightingUnarmed(this)) {
-			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target ))) + HextechRune.accuracyBonus( this );
+			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target )));
 		} else {
-			return Math.max(1, Math.round(attackSkill * accuracy)) + HextechRune.accuracyBonus( this );
+			return Math.max(1, Math.round(attackSkill * accuracy));
 		}
 	}
 	
@@ -649,7 +649,7 @@ public class Hero extends Char {
 			}
 		}
 
-		return Math.max(1, Math.round(evasion)) + HextechRune.evasionBonus( this );
+		return Math.max(1, Math.round(evasion));
 	}
 
 	@Override
@@ -704,7 +704,7 @@ public class Hero extends Char {
 			dr += buff(HoldFast.class).armorBonus();
 		}
 		
-		return dr + HextechRune.armorBonus( this );
+		return dr;
 	}
 	
 	@Override
@@ -884,6 +884,8 @@ public class Hero extends Char {
 		
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
+
+		HextechRune.onTurn( this );
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
