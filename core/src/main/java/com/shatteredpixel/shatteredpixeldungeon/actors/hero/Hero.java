@@ -142,6 +142,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Crossbow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Flail;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
+import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Quarterstaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RoundShield;
@@ -214,6 +215,8 @@ public class Hero extends Char {
 	public HeroSubClass subClass = HeroSubClass.NONE;
 	public ArmorAbility armorAbility = null;
 	public ArrayList<LinkedHashMap<Talent, Integer>> talents = new ArrayList<>();
+	public ArrayList<HextechRune> runes = new ArrayList<>();
+	public int[] runePointsSpent = new int[Talent.MAX_TALENT_TIERS + 1];
 	public LinkedHashMap<Talent, Talent> metamorphedTalents = new LinkedHashMap<>();
 	
 	private int attackSkill = 10;
@@ -302,6 +305,8 @@ public class Hero extends Char {
 	private static final String LEVEL		= "lvl";
 	private static final String EXPERIENCE	= "exp";
 	private static final String HTBOOST     = "htboost";
+	private static final String RUNES       = "hextech_runes";
+	private static final String RUNE_POINTS = "hextech_rune_points";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -312,6 +317,13 @@ public class Hero extends Char {
 		bundle.put( SUBCLASS, subClass );
 		bundle.put( ABILITY, armorAbility );
 		Talent.storeTalentsInBundle( bundle, this );
+
+		int[] runeIds = new int[runes.size()];
+		for (int i = 0; i < runeIds.length; i++){
+			runeIds[i] = runes.get(i).ordinal();
+		}
+		bundle.put( RUNES, runeIds );
+		bundle.put( RUNE_POINTS, runePointsSpent );
 		
 		bundle.put( ATTACK, attackSkill );
 		bundle.put( DEFENSE, defenseSkill );
@@ -342,6 +354,21 @@ public class Hero extends Char {
 		subClass = bundle.getEnum( SUBCLASS, HeroSubClass.class );
 		armorAbility = (ArmorAbility)bundle.get( ABILITY );
 		Talent.restoreTalentsFromBundle( bundle, this );
+
+		runes.clear();
+		int[] runeIds = bundle.getIntArray( RUNES );
+		if (runeIds != null){
+			for (int id : runeIds){
+				if (id >= 0 && id < HextechRune.values().length){
+					runes.add( HextechRune.values()[id] );
+				}
+			}
+		}
+		runePointsSpent = new int[Talent.MAX_TALENT_TIERS + 1];
+		int[] runePts = bundle.getIntArray( RUNE_POINTS );
+		if (runePts != null){
+			System.arraycopy( runePts, 0, runePointsSpent, 0, Math.min( runePts.length, runePointsSpent.length ) );
+		}
 		
 		attackSkill = bundle.getInt( ATTACK );
 		defenseSkill = bundle.getInt( DEFENSE );
@@ -400,10 +427,52 @@ public class Hero extends Char {
 			|| (tier == 4 && armorAbility == null)) {
 			return 0;
 		} else if (lvl >= Talent.tierLevelThresholds[tier+1]){
-			return Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
+			return Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) - runePointsSpent[tier] + bonusTalentPoints(tier);
 		} else {
-			return 1 + lvl - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
+			return 1 + lvl - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) - runePointsSpent[tier] + bonusTalentPoints(tier);
 		}
+	}
+
+	//--- hextech runes ---
+
+	public int runePointsAvailable(){
+		int total = 0;
+		for (int i = 1; i <= Talent.MAX_TALENT_TIERS; i++){
+			total += talentPointsAvailable(i);
+		}
+		return total;
+	}
+
+	//the lowest tier that still has an unspent point, or 0 if none
+	public int firstTierWithPoints(){
+		for (int i = 1; i <= Talent.MAX_TALENT_TIERS; i++){
+			if (talentPointsAvailable(i) > 0) return i;
+		}
+		return 0;
+	}
+
+	public void applyRune( HextechRune rune, int tier ){
+		rune.apply( this );
+		runes.add( rune );
+		runePointsSpent[tier]++;
+	}
+
+	public int runeAccuracyBonus(){
+		int bonus = 0;
+		for (HextechRune rune : runes) bonus += rune.accuracyBonus();
+		return bonus;
+	}
+
+	public int runeEvasionBonus(){
+		int bonus = 0;
+		for (HextechRune rune : runes) bonus += rune.evasionBonus();
+		return bonus;
+	}
+
+	public int runeArmorBonus(){
+		int bonus = 0;
+		for (HextechRune rune : runes) bonus += rune.armorBonus();
+		return bonus;
 	}
 
 	public int bonusTalentPoints(int tier){
@@ -562,9 +631,9 @@ public class Hero extends Char {
 		}
 		
 		if (!RingOfForce.fightingUnarmed(this)) {
-			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target )));
+			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target ))) + runeAccuracyBonus();
 		} else {
-			return Math.max(1, Math.round(attackSkill * accuracy));
+			return Math.max(1, Math.round(attackSkill * accuracy)) + runeAccuracyBonus();
 		}
 	}
 	
@@ -611,7 +680,7 @@ public class Hero extends Char {
 			}
 		}
 
-		return Math.max(1, Math.round(evasion));
+		return Math.max(1, Math.round(evasion)) + runeEvasionBonus();
 	}
 
 	@Override
@@ -666,7 +735,7 @@ public class Hero extends Char {
 			dr += buff(HoldFast.class).armorBonus();
 		}
 		
-		return dr;
+		return dr + runeArmorBonus();
 	}
 	
 	@Override
