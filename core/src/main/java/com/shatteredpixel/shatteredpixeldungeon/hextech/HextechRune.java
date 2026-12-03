@@ -144,7 +144,10 @@ public enum HextechRune {
 	LIGHTFOOT( 75 ),
 	TIME_DILATION( 76 ),
 	GLUTTONY( 77 ),
-	BLOOD_MAGIC( 78 );
+	BLOOD_MAGIC( 78 ),
+	SPACE_FOLD( 79 ),
+	UNARMED_MASTER( 80 ),
+	BLOODTHIRST( 81 );
 
 	public final int icon;
 
@@ -250,6 +253,10 @@ public enum HextechRune {
 		if ((p = points( hero, GLASS_CANNON )) > 0) m *= 1f + 0.25f * p;
 		if ((p = points( hero, SIZE_SHIFT )) > 0) m *= big( hero ) ? 1.2f + 0.05f * p : 1f - 0.05f * p;
 		if ((p = points( hero, LONG_SHOT )) > 0) m *= 1f + 0.1f * p;
+		if ((p = points( hero, UNARMED_MASTER )) > 0) {
+			m *= com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce.fightingUnarmed( hero )
+					? 1.5f + 0.5f * p : 1f - 0.15f * p;
+		}
 		return m;
 	}
 
@@ -332,11 +339,34 @@ public enum HextechRune {
 		return v;
 	}
 
+	private static final java.util.WeakHashMap<Hero, java.util.HashSet<HextechRune>> flags = new java.util.WeakHashMap<>();
+
+	private static boolean flagged( Hero hero, HextechRune rune ) {
+		java.util.HashSet<HextechRune> set = flags.get( hero );
+		return set != null && set.contains( rune );
+	}
+
+	private static void setFlag( Hero hero, HextechRune rune ) {
+		java.util.HashSet<HextechRune> set = flags.get( hero );
+		if (set == null) {
+			set = new java.util.HashSet<>();
+			flags.put( hero, set );
+		}
+		set.add( rune );
+	}
+
+	private static void clearFlag( Hero hero, HextechRune rune ) {
+		java.util.HashSet<HextechRune> set = flags.get( hero );
+		if (set != null) set.remove( rune );
+	}
+
 	private static void resetCounters( Hero hero ) {
 		java.util.HashMap<HextechRune, Integer> map = counters.get( hero );
 		if (map != null) {
 			map.clear();
 		}
+		java.util.HashSet<HextechRune> set = flags.get( hero );
+		if (set != null) set.clear();
 	}
 
 	private static void strike( Hero hero, Char target, int dmg ) {
@@ -461,6 +491,12 @@ public enum HextechRune {
 					case BLOODPRICE:
 						strike( hero, enemy, (int)(p * 2 * (1f - hero.HP * 1f / hero.HT)) );
 						break;
+					case BLOODTHIRST:
+						if (flagged( hero, BLOODTHIRST )) {
+							clearFlag( hero, BLOODTHIRST );
+							strike( hero, enemy, Math.round( dmg * (0.5f + 0.25f * p) ) );
+						}
+						break;
 					case ECHO:
 						if (Random.Float() < 0.08f * p) strike( hero, enemy, Math.max( 1, Math.round( dmg * (0.2f + 0.1f * p) ) ) );
 						break;
@@ -488,6 +524,19 @@ public enum HextechRune {
 			}
 		}
 		return best;
+	}
+
+	private static void blinkNearby( Hero hero ) {
+		for (int tries = 0; tries < 40; tries++) {
+			int cell = hero.pos + Random.Int( -4, 5 ) + Random.Int( -4, 5 ) * Dungeon.level.width();
+			if (cell >= 0 && cell < Dungeon.level.length()
+					&& Dungeon.level.passable[cell]
+					&& Dungeon.level.distance( hero.pos, cell ) >= 2
+					&& com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( cell ) == null) {
+				hero.pos = cell;
+				return;
+			}
+		}
 	}
 
 	private static void push( Hero hero, Char enemy ) {
@@ -608,6 +657,17 @@ public enum HextechRune {
 							if (other != null && other != hero && other.isAlive() && other instanceof Mob) {
 								strike( hero, other, 4 * p );
 							}
+						}
+						break;
+					case BLOODTHIRST:
+						if (count( hero, BLOODTHIRST, 1 ) % 3 == 0) {
+							setFlag( hero, BLOODTHIRST );
+						}
+						break;
+					case SPACE_FOLD:
+						if (Random.Float() < 0.2f * p) {
+							blinkNearby( hero );
+							Buff.affect( hero, Haste.class, 1f );
 						}
 						break;
 					case SOULCHAIN:
