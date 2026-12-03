@@ -37,22 +37,22 @@ import java.util.Map;
 //only the rune's effect, name and icon differ from the class talent normally found there.
 public enum HextechRune {
 
-	VITALITY( RuneRarity.COMMON, 0, Effect.MAX_HP, 6 ),
-	PRECISION( RuneRarity.COMMON, 1, Effect.ACCURACY, 2 ),
-	AGILITY( RuneRarity.COMMON, 2, Effect.EVASION, 2 ),
-	TOUGHNESS( RuneRarity.COMMON, 3, Effect.ARMOR, 1 ),
+	VITALITY( RuneRarity.COMMON, 174, Effect.MAX_HP, 6 ),
+	PRECISION( RuneRarity.COMMON, 161, Effect.ACCURACY, 2 ),
+	AGILITY( RuneRarity.COMMON, 97, Effect.EVASION, 2 ),
+	TOUGHNESS( RuneRarity.COMMON, 163, Effect.ARMOR, 1 ),
 
-	VIGOR( RuneRarity.UNCOMMON, 4, Effect.MAX_HP, 9 ),
-	CARAPACE( RuneRarity.UNCOMMON, 9, Effect.ARMOR, 2 ),
+	VIGOR( RuneRarity.UNCOMMON, 0, Effect.MAX_HP, 9 ),
+	CARAPACE( RuneRarity.UNCOMMON, 175, Effect.ARMOR, 2 ),
 	MIGHT( RuneRarity.UNCOMMON, 10, Effect.STRENGTH, 1 ),
 
-	HUNTER( RuneRarity.RARE, 5, Effect.ACCURACY, 3 ),
-	SHADOWSTEP( RuneRarity.RARE, 6, Effect.EVASION, 3 ),
-	BULWARK( RuneRarity.RARE, 11, Effect.ARMOR, 3 ),
+	HUNTER( RuneRarity.RARE, 167, Effect.ACCURACY, 3 ),
+	SHADOWSTEP( RuneRarity.RARE, 166, Effect.EVASION, 3 ),
+	BULWARK( RuneRarity.RARE, 99, Effect.ARMOR, 3 ),
 
-	TITAN( RuneRarity.EPIC, 7, Effect.MAX_HP, 12 ),
+	TITAN( RuneRarity.EPIC, 96, Effect.MAX_HP, 12 ),
 
-	IMMORTAL( RuneRarity.LEGENDARY, 8, Effect.MAX_HP, 18 );
+	IMMORTAL( RuneRarity.LEGENDARY, 168, Effect.MAX_HP, 18 );
 
 	public enum Effect {
 		MAX_HP, ACCURACY, EVASION, ARMOR, STRENGTH

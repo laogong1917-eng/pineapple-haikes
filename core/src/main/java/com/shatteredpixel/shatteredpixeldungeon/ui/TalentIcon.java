@@ -23,7 +23,9 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
@@ -34,7 +36,13 @@ public class TalentIcon extends Image {
 	private static final int SIZE = 16;
 
 	public TalentIcon(Talent talent){
-		this(talent.icon());
+		this( iconFor( talent ) );
+	}
+
+	//in the hextech dungeon the talent slot shows its hextech rune icon instead
+	private static int iconFor( Talent talent ){
+		HextechRune rune = HextechRune.forTalent( Dungeon.hero, talent );
+		return rune != null ? rune.icon : talent.icon();
 	}
 
 	public TalentIcon(int icon){
