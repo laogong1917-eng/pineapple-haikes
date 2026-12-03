@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.hextech;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Random;
@@ -33,30 +34,32 @@ import java.util.Locale;
 public enum HextechRune {
 
 	//common
-	VITALITY( RuneRarity.COMMON, 40 ),
-	PRECISION( RuneRarity.COMMON, 40 ),
-	AGILITY( RuneRarity.COMMON, 40 ),
+	VITALITY( RuneRarity.COMMON, 40, 0 ),
+	PRECISION( RuneRarity.COMMON, 40, 1 ),
+	AGILITY( RuneRarity.COMMON, 40, 2 ),
 
 	//uncommon
-	CARAPACE( RuneRarity.UNCOMMON, 26 ),
-	MIGHT( RuneRarity.UNCOMMON, 26 ),
+	CARAPACE( RuneRarity.UNCOMMON, 26, 3 ),
+	MIGHT( RuneRarity.UNCOMMON, 26, 9 ),
 
 	//rare
-	HUNTER( RuneRarity.RARE, 14 ),
-	SHADOWSTEP( RuneRarity.RARE, 14 ),
+	HUNTER( RuneRarity.RARE, 14, 4 ),
+	SHADOWSTEP( RuneRarity.RARE, 14, 5 ),
 
 	//epic
-	TITAN( RuneRarity.EPIC, 6 ),
+	TITAN( RuneRarity.EPIC, 6, 6 ),
 
 	//legendary
-	IMMORTAL( RuneRarity.LEGENDARY, 2 );
+	IMMORTAL( RuneRarity.LEGENDARY, 2, 7 );
 
 	public final RuneRarity rarity;
 	public final float weight;
+	public final int icon;
 
-	HextechRune( RuneRarity rarity, float weight ) {
+	HextechRune( RuneRarity rarity, float weight, int icon ) {
 		this.rarity = rarity;
 		this.weight = weight;
+		this.icon = icon;
 	}
 
 	public String title() {
@@ -114,8 +117,9 @@ public enum HextechRune {
 		}
 	}
 
-	//rolls distinct runes the hero doesn't own yet, weighted by rarity
-	public static ArrayList<HextechRune> rollOffers( Hero hero, int count ) {
+	//rolls distinct runes for a tier, weighted by rarity. The roll is seeded per tier and per
+	//number of runes already taken from that tier, so reopening the window shows the same offers.
+	public static ArrayList<HextechRune> rollOffers( Hero hero, int tier, int count ) {
 		ArrayList<HextechRune> pool = new ArrayList<>();
 		for (HextechRune rune : values()) {
 			if (hero == null || !hero.runes.contains( rune )) {
@@ -123,25 +127,33 @@ public enum HextechRune {
 			}
 		}
 
+		long seed = Dungeon.seed * 31L + tier * 7919L
+				+ (hero != null ? hero.runePointsSpent[tier] : 0) * 104729L;
+
 		ArrayList<HextechRune> offers = new ArrayList<>();
-		while (offers.size() < count && !pool.isEmpty()) {
-			float total = 0;
-			for (HextechRune rune : pool) {
-				total += rune.weight;
-			}
-
-			float roll = Random.Float( total );
-			HextechRune picked = pool.get( pool.size() - 1 );
-			for (HextechRune rune : pool) {
-				roll -= rune.weight;
-				if (roll < 0) {
-					picked = rune;
-					break;
+		Random.pushGenerator( seed );
+		try {
+			while (offers.size() < count && !pool.isEmpty()) {
+				float total = 0;
+				for (HextechRune rune : pool) {
+					total += rune.weight;
 				}
-			}
 
-			offers.add( picked );
-			pool.remove( picked );
+				float roll = Random.Float( total );
+				HextechRune picked = pool.get( pool.size() - 1 );
+				for (HextechRune rune : pool) {
+					roll -= rune.weight;
+					if (roll < 0) {
+						picked = rune;
+						break;
+					}
+				}
+
+				offers.add( picked );
+				pool.remove( picked );
+			}
+		} finally {
+			Random.popGenerator();
 		}
 
 		return offers;

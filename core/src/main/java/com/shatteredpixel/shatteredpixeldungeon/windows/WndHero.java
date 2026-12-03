@@ -36,7 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.HextechRunePane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.HextechTalentsPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -255,14 +255,14 @@ public class WndHero extends WndTabbed {
 	public class TalentsTab extends Component {
 
 		TalentsPane pane;
-		HextechRunePane runePane;
+		HextechTalentsPane runePane;
 
 		@Override
 		protected void createChildren() {
 			super.createChildren();
 			if (Dungeon.isChallenged(Challenges.HAIKES)) {
 				//hextech dungeon: talent points buy random hextech runes instead of class talents
-				runePane = new HextechRunePane();
+				runePane = new HextechTalentsPane();
 				add(runePane);
 			} else {
 				pane = new TalentsPane(TalentButton.Mode.UPGRADE);
