@@ -814,7 +814,7 @@ public enum HextechRune {
 					spawnMirror( hero, 8 + 4 * p );
 					break;
 				case SACRIFICE:
-					hero.HP = Math.max( 1, hero.HP - hero.HT * Math.max( 2, 10 - 2 * p ) / 100 );
+					hero.HP = Math.max( 1, hero.HP - Math.max( 1, hero.HT * Math.max( 2, 10 - 2 * p ) / 100 ) );
 					break;
 				case LONG_SHOT:
 					Buff.affect( hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision.class, 9999f );
