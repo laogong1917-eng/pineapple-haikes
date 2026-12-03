@@ -131,7 +131,11 @@ public enum HextechRune {
 	MIRROR_IMAGE( 82 ),
 	CURSE_AFFINITY( 83 ),
 	SOUL_HARVEST( 84 ),
-	SOUL_LINK( 85 );
+	SOUL_LINK( 85 ),
+	ELEMENTAL( 86 ),
+	GAMBLER( 87 ),
+	MIRROR_POWER( 88 ),
+	MIRROR_BURST( 89 );
 
 	public final int icon;
 
@@ -237,6 +241,9 @@ public enum HextechRune {
 		if ((p = points( hero, GLASS_CANNON )) > 0) m *= 1f + 0.25f * p;
 		if ((p = points( hero, SIZE_SHIFT )) > 0) m *= big( hero ) ? 1.2f + 0.05f * p : 1f - 0.05f * p;
 		if ((p = points( hero, LONG_SHOT )) > 0) m *= 1f + 0.1f * p;
+		if ((p = points( hero, GAMBLER )) > 0) {
+			m *= Random.Float() < 0.5f ? 1f + 0.5f * p : 1f - 0.3f * p;
+		}
 		if ((p = points( hero, UNARMED_MASTER )) > 0) {
 			m *= com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce.fightingUnarmed( hero )
 					? 1.5f + 0.5f * p : 1f - 0.15f * p;
@@ -452,6 +459,15 @@ public enum HextechRune {
 						if (flagged( hero, BLOODTHIRST )) {
 							clearFlag( hero, BLOODTHIRST );
 							strike( hero, enemy, Math.round( dmg * (0.5f + 0.25f * p) ) );
+						}
+						break;
+					case ELEMENTAL:
+						if (Random.Float() < 0.3f * p) {
+							switch (Random.Int( 3 )) {
+								case 0: Buff.affect( enemy, Chill.class, 3f ); break;
+								case 1: Buff.affect( enemy, Burning.class ).reignite( enemy, 4f ); break;
+								default: Buff.affect( enemy, Poison.class ).set( 3f ); break;
+							}
 						}
 						break;
 					case ECHO:
