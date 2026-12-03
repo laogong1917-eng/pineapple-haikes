@@ -2005,7 +2005,7 @@ public class Hero extends Char {
 			if (dist < 4) {
 				return true;
 			}
-			if (dist <= 9 && HextechRune.clearShot( this, cell )) {
+			if (dist <= 6 + HextechRune.points( this, HextechRune.LONG_SHOT ) && HextechRune.clearShot( this, cell )) {
 				attack( ch, 1f, 0f, 1f );
 				return true;
 			}
@@ -2080,7 +2080,7 @@ public class Hero extends Char {
 	
 	public void earnExp( int exp, Class source ) {
 
-		if (runeMap.containsValue( HextechRune.SACRIFICE )) exp = Math.round( exp * 1.5f );
+		if (runeMap.containsValue( HextechRune.SACRIFICE )) exp = Math.round( exp * (1f + 0.25f * HextechRune.points( this, HextechRune.SACRIFICE )) );
 
 		//xp granted by ascension challenge is only for on-exp gain effects
 		if (source != AscensionChallenge.class) {

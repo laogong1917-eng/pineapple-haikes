@@ -243,15 +243,18 @@ public enum HextechRune {
 
 	public static float damageMultiplier( Hero hero ) {
 		float m = 1f;
-		if (has( hero, GLASS_CANNON )) m *= 1.5f;
-		if (has( hero, SIZE_SHIFT )) m *= big( hero ) ? 1.35f : 0.9f;
+		int p;
+		if ((p = points( hero, GLASS_CANNON )) > 0) m *= 1f + 0.25f * p;
+		if ((p = points( hero, SIZE_SHIFT )) > 0) m *= big( hero ) ? 1.2f + 0.05f * p : 1f - 0.05f * p;
+		if ((p = points( hero, LONG_SHOT )) > 0) m *= 1f + 0.1f * p;
 		return m;
 	}
 
 	public static float damageTakenMultiplier( Hero hero ) {
 		float m = 1f;
-		if (has( hero, GLASS_CANNON )) m *= 1.5f;
-		if (has( hero, ETHEREAL )) m *= 0.75f;
+		int p;
+		if ((p = points( hero, GLASS_CANNON )) > 0) m *= 1f + 0.1f * p;
+		if ((p = points( hero, ETHEREAL )) > 0) m *= Math.max( 0.5f, 1f - (0.1f + 0.1f * p) );
 		return m;
 	}
 
@@ -260,8 +263,9 @@ public enum HextechRune {
 	}
 
 	public static float speedMultiplier( Hero hero ) {
-		if (!has( hero, SIZE_SHIFT )) return 1f;
-		return big( hero ) ? 0.85f : 1.25f;
+		int p = points( hero, SIZE_SHIFT );
+		if (p <= 0) return 1f;
+		return big( hero ) ? 1f - (0.1f + 0.02f * p) : 1f + (0.15f + 0.03f * p);
 	}
 
 	//straight line of sight, blocked by impassable terrain
@@ -353,8 +357,10 @@ public enum HextechRune {
 		if (busy || hero == null || enemy == null || dmg <= 0) return;
 		busy = true;
 		try {
-			if (count( hero, FIRSTBLOOD ) == 0) {
+			int fb = points( hero, FIRSTBLOOD );
+			if (fb > 0 && count( hero, FIRSTBLOOD ) == 0) {
 				count( hero, FIRSTBLOOD, 1 );
+				strike( hero, enemy, Math.round( dmg * (0.3f + 0.2f * fb) ) );
 			}
 
 			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
@@ -369,22 +375,22 @@ public enum HextechRune {
 						if (enemy.HP < enemy.HT * 0.3f) strike( hero, enemy, Math.max( 1, dmg * p / 2 ) );
 						break;
 					case AMBUSH:
-						if (enemy.HP >= enemy.HT) strike( hero, enemy, dmg );
+						if (enemy.HP >= enemy.HT) strike( hero, enemy, Math.round( dmg * (0.4f + 0.3f * p) ) );
 						break;
 					case FROSTBITE:
-						if (Random.Float() < 0.2f) Buff.affect( enemy, Chill.class, 3f );
+						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Chill.class, 2f + p );
 						break;
 					case IGNITION:
-						if (Random.Float() < 0.2f) Buff.affect( enemy, Burning.class ).reignite( enemy, 4f );
+						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Burning.class ).reignite( enemy, 3f + p );
 						break;
 					case VENOM:
-						if (Random.Float() < 0.2f) Buff.affect( enemy, Poison.class ).set( 3f );
+						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Poison.class ).set( 2f + p );
 						break;
 					case CONCUSSION:
-						if (Random.Float() < 0.1f) Buff.affect( enemy, Paralysis.class, 1f );
+						if (Random.Float() < 0.05f * p) Buff.affect( enemy, Paralysis.class, 1f );
 						break;
 					case KNOCKBACK:
-						if (Random.Float() < 0.25f) push( hero, enemy );
+						if (Random.Float() < 0.1f * p) push( hero, enemy );
 						break;
 					case SIPHON:
 						hero.HP = Math.min( hero.HT, hero.HP + Math.max( 1, dmg * p * 15 / 100 ) );
@@ -398,10 +404,10 @@ public enum HextechRune {
 						}
 						break;
 					case LACERATE:
-						if (Random.Float() < 0.2f) Buff.affect( enemy, Bleeding.class ).set( 2f * p );
+						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Bleeding.class ).set( 2f * p );
 						break;
 					case ENFEEBLE:
-						if (Random.Float() < 0.25f) Buff.affect( enemy, Weakness.class, 5f );
+						if (Random.Float() < 0.1f * p) Buff.affect( enemy, Weakness.class, 3f + p );
 						break;
 					case ARCLIGHT:
 						if (Random.Float() < 0.2f) {
@@ -441,7 +447,7 @@ public enum HextechRune {
 						strike( hero, enemy, (int)(p * 2 * (1f - hero.HP * 1f / hero.HT)) );
 						break;
 					case ECHO:
-						if (Random.Float() < 0.2f) strike( hero, enemy, Math.max( 1, dmg / 2 ) );
+						if (Random.Float() < 0.08f * p) strike( hero, enemy, Math.max( 1, Math.round( dmg * (0.2f + 0.1f * p) ) ) );
 						break;
 					case RAMPAGE:
 						strike( hero, enemy, count( hero, RAMPAGE ) * 2 * p );
@@ -499,7 +505,7 @@ public enum HextechRune {
 						if (hero.HP < hero.HT * 0.3f) shield( hero, 2 * p );
 						break;
 					case DEFLECTION:
-						if (count( hero, DEFLECTION, 1 ) == 1) shield( hero, dmg / 2 );
+						if (count( hero, DEFLECTION, 1 ) == 1) shield( hero, Math.round( dmg * (0.2f + 0.1f * p) ) );
 						break;
 					case VENGEANCE:
 						count( hero, VENGEANCE, 1 );
@@ -511,16 +517,16 @@ public enum HextechRune {
 						if (hero.HP < hero.HT * 0.5f) hero.HP = Math.min( hero.HT, hero.HP + p );
 						break;
 					case TERROR:
-						if (src instanceof Char && Random.Float() < 0.2f) Buff.affect( (Char) src, Vertigo.class, 3f );
+						if (src instanceof Char && Random.Float() < 0.08f * p) Buff.affect( (Char) src, Vertigo.class, 2f + p );
 						break;
 					case PHASE:
-						if (Random.Float() < 0.15f) com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation.teleportChar( hero );
+						if (Random.Float() < 0.05f * p) com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation.teleportChar( hero );
 						break;
 					case ADRENALINE:
-						if (Random.Float() < 0.2f) Buff.affect( hero, Haste.class, 3f );
+						if (Random.Float() < 0.08f * p) Buff.affect( hero, Haste.class, 2f + p );
 						break;
 					case STONEFORM:
-						if (Random.Float() < 0.2f) Buff.affect( hero, Invisibility.class, 2f );
+						if (Random.Float() < 0.08f * p) Buff.affect( hero, Invisibility.class, 1f + p );
 						break;
 					case RECOIL:
 						if (src instanceof Char && Dungeon.level.distance( hero.pos, ((Char) src).pos ) > 1) {
@@ -561,7 +567,7 @@ public enum HextechRune {
 						count( hero, RAMPAGE, 1 );
 						break;
 					case SCAVENGER:
-						if (Random.Float() < 0.3f) {
+						if (Random.Float() < 0.1f * p) {
 							com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty food =
 									new com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty();
 							food.quantity( p ).identify();
@@ -575,10 +581,10 @@ public enum HextechRune {
 						gold.collect();
 						break;
 					case KILLHASTE:
-						Buff.affect( hero, Haste.class, 3f );
+						Buff.affect( hero, Haste.class, 2f + p );
 						break;
 					case VANISH:
-						Buff.affect( hero, Invisibility.class, 3f );
+						Buff.affect( hero, Invisibility.class, 2f + p );
 						break;
 					case CORPSEBURST:
 					case REAPER:
@@ -712,10 +718,10 @@ public enum HextechRune {
 					shield( hero, 5 * p );
 					break;
 				case SWIFT:
-					Buff.affect( hero, Haste.class, 5f );
+					Buff.affect( hero, Haste.class, 3f + p );
 					break;
 				case VEIL:
-					Buff.affect( hero, Invisibility.class, 5f );
+					Buff.affect( hero, Invisibility.class, 3f + p );
 					break;
 				case CARTOGRAPHY:
 					for (int i = 0; i < Dungeon.level.length(); i++) {
@@ -726,6 +732,7 @@ public enum HextechRune {
 					}
 					break;
 				case SCOUT:
+					hero.HP = Math.min( hero.HT, hero.HP + p );
 					if (Dungeon.level.exit() >= 0) {
 						Dungeon.level.visited[Dungeon.level.exit()] = true;
 						Dungeon.level.mapped[Dungeon.level.exit()] = true;
@@ -743,12 +750,19 @@ public enum HextechRune {
 					count( hero, SIZE_SHIFT, 1 );
 					break;
 				case SACRIFICE:
-					hero.HP = Math.max( 1, hero.HP - hero.HT * 15 / 100 );
+					hero.HP = Math.max( 1, hero.HP - hero.HT * Math.max( 2, 10 - 2 * p ) / 100 );
 					break;
 				case LONG_SHOT:
 					Buff.affect( hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision.class, 9999f );
 					break;
+				case LIGHTFOOT:
+					for (com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap t :
+							Dungeon.level.traps.values()) {
+						if (Random.Float() < 0.15f * p) t.visible = true;
+					}
+					break;
 				case RESOLVE:
+					shield( hero, 2 * p );
 					Buff.detach( hero, Poison.class );
 					Buff.detach( hero, Burning.class );
 					Buff.detach( hero, Bleeding.class );
@@ -772,6 +786,7 @@ public enum HextechRune {
 			switch (e.getValue()) {
 				case APPRAISE:
 					if (!item.isIdentified()) item.identify();
+					hero.HP = Math.min( hero.HT, hero.HP + p );
 					break;
 				case HOARDER:
 					if (Random.Float() < 0.1f * p && item.isUpgradable()) {
