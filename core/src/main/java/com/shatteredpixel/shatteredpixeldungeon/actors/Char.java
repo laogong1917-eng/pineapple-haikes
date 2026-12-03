@@ -496,6 +496,11 @@ public abstract class Char extends Actor {
 				}
 
 				effectiveDamage = attackProc(enemy, effectiveDamage);
+
+				if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) {
+					effectiveDamage = Math.max( 1, Math.round( effectiveDamage * com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.damageMultiplier(
+							(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this ) ) );
+				}
 			}
 			if (visibleFight) {
 				if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -845,6 +850,8 @@ public abstract class Char extends Actor {
 		if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && src != this){
 			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onDamaged(
 					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg, src );
+			dmg = Math.max( 1, Math.round( dmg * com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.damageTakenMultiplier(
+					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this ) ) );
 		}
 
 		if (!(src instanceof LifeLink || src instanceof Hunger) && buff(LifeLink.class) != null){

@@ -537,6 +537,11 @@ public class Hero extends Char {
 	
 	@Override
 	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
+		//long shot: melee range targets cannot be attacked
+		if (HextechRune.has( this, HextechRune.LONG_SHOT )
+				&& enemy != null && Dungeon.level.distance( pos, enemy.pos ) < 4) {
+			return false;
+		}
 		boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
 		if (!(belongings.attackingWeapon() instanceof MissileWeapon)){
 			if (buff(Talent.PreciseAssaultTracker.class) != null){
@@ -781,6 +786,7 @@ public class Hero extends Char {
 		}
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
+		speed *= HextechRune.speedMultiplier( this );
 		
 		return speed;
 		
@@ -835,7 +841,7 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			
-			return delay * belongings.attackingWeapon().delayFactor( this );
+			return delay * belongings.attackingWeapon().delayFactor( this ) * HextechRune.attackDelayMultiplier( this );
 			
 		} else {
 			//Normally putting furor speed on unarmed attacks would be unnecessary
@@ -853,7 +859,7 @@ public class Hero extends Char {
 				delay = ((Weapon)belongings.weapon).augment.delayFactor(delay);
 			}
 
-			return delay/speed;
+			return delay/speed * HextechRune.attackDelayMultiplier( this );
 		}
 	}
 
@@ -1991,6 +1997,19 @@ public class Hero extends Char {
 		
 		Char ch = Actor.findChar( cell );
 		Heap heap = Dungeon.level.heaps.get( cell );
+
+		//long shot: tap a visible enemy 4+ tiles away in a straight line to shoot it
+		if (ch != null && ch != this && ch.alignment == Alignment.ENEMY
+				&& HextechRune.has( this, HextechRune.LONG_SHOT )) {
+			int dist = Dungeon.level.distance( pos, cell );
+			if (dist < 4) {
+				return true;
+			}
+			if (dist <= 9 && HextechRune.clearShot( this, cell )) {
+				attack( ch, 1f, 0f, 1f );
+				return true;
+			}
+		}
 
 		if (Dungeon.level.map[cell] == Terrain.ALCHEMY && cell != pos) {
 			

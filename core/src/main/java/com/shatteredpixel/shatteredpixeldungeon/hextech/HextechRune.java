@@ -132,7 +132,13 @@ public enum HextechRune {
 	GREED( 65 ),
 	APPRAISE( 66 ),
 	HOARDER( 67 ),
-	LUCKY( 68 );
+	LUCKY( 68 ),
+
+	//---- playstyle changers ----
+	SIZE_SHIFT( 69 ),
+	MIND_VISION( 70 ),
+	LONG_SHOT( 71 ),
+	GLASS_CANNON( 72 );
 
 	public final int icon;
 
@@ -218,6 +224,58 @@ public enum HextechRune {
 	}
 
 	public static void applyUpgrade( Hero hero, Talent talent ) {
+	}
+
+	//================================================================================
+	// playstyle helpers
+	//================================================================================
+
+	public static boolean has( Hero hero, HextechRune rune ) {
+		return points( hero, rune ) > 0;
+	}
+
+	private static boolean big( Hero hero ) {
+		return count( hero, SIZE_SHIFT ) % 2 == 0;
+	}
+
+	public static float damageMultiplier( Hero hero ) {
+		float m = 1f;
+		if (has( hero, GLASS_CANNON )) m *= 1.5f;
+		if (has( hero, SIZE_SHIFT )) m *= big( hero ) ? 1.35f : 0.9f;
+		return m;
+	}
+
+	public static float damageTakenMultiplier( Hero hero ) {
+		return has( hero, GLASS_CANNON ) ? 1.5f : 1f;
+	}
+
+	public static float attackDelayMultiplier( Hero hero ) {
+		return speedMultiplier( hero );
+	}
+
+	public static float speedMultiplier( Hero hero ) {
+		if (!has( hero, SIZE_SHIFT )) return 1f;
+		return big( hero ) ? 0.85f : 1.25f;
+	}
+
+	//straight line of sight, blocked by impassable terrain
+	public static boolean clearShot( Hero hero, int target ) {
+		int w = Dungeon.level.width();
+		int x0 = hero.pos % w, y0 = hero.pos / w;
+		int x1 = target % w, y1 = target / w;
+		int dx = Math.abs( x1 - x0 ), dy = Math.abs( y1 - y0 );
+		int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+		int err = dx - dy;
+		int x = x0, y = y0;
+		while (true) {
+			if (x == x1 && y == y1) return true;
+			int cell = x + y * w;
+			if (!(x == x0 && y == y0) && !Dungeon.level.passable[cell]) return false;
+			int e2 = 2 * err;
+			if (e2 > -dy) { err -= dy; x += sx; }
+			if (e2 < dx) { err += dx; y += sy; }
+			if (x < 0 || y < 0 || x >= w || y >= Dungeon.level.height()) return false;
+		}
 	}
 
 	//================================================================================
@@ -670,6 +728,13 @@ public enum HextechRune {
 					break;
 				case SANCTUARY:
 					hero.HP = Math.min( hero.HT, hero.HP + 5 * p );
+					break;
+				case SIZE_SHIFT:
+					count( hero, SIZE_SHIFT, 1 );
+					break;
+				case MIND_VISION:
+				case LONG_SHOT:
+					Buff.affect( hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision.class, 9999f );
 					break;
 				case RESOLVE:
 					Buff.detach( hero, Poison.class );
