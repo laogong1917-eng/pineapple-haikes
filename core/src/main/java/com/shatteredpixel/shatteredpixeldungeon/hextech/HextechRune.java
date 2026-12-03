@@ -136,9 +136,8 @@ public enum HextechRune {
 
 	//---- playstyle changers ----
 	SIZE_SHIFT( 69 ),
-	MIND_VISION( 70 ),
-	LONG_SHOT( 71 ),
-	GLASS_CANNON( 72 );
+	LONG_SHOT( 70 ),
+	GLASS_CANNON( 71 );
 
 	public final int icon;
 
@@ -732,7 +731,6 @@ public enum HextechRune {
 				case SIZE_SHIFT:
 					count( hero, SIZE_SHIFT, 1 );
 					break;
-				case MIND_VISION:
 				case LONG_SHOT:
 					Buff.affect( hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision.class, 9999f );
 					break;
