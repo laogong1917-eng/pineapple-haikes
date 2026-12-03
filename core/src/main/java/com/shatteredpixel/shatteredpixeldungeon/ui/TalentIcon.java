@@ -23,9 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
@@ -33,16 +31,26 @@ import com.watabou.noosa.TextureFilm;
 public class TalentIcon extends Image {
 
 	private static TextureFilm film;
+	private static TextureFilm runeFilm;
 	private static final int SIZE = 16;
 
 	public TalentIcon(Talent talent){
-		this( iconFor( talent ) );
+		super( sheetFor( talent ) );
+
+		//in the hextech dungeon a talent slot shows its hextech rune icon instead
+		HextechRune rune = HextechRune.forTalent( Dungeon.hero, talent );
+		if (rune != null){
+			if (runeFilm == null) runeFilm = new TextureFilm( texture, SIZE, SIZE );
+			frame( runeFilm.get( rune.icon() ) );
+		} else {
+			if (film == null) film = new TextureFilm(texture, SIZE, SIZE);
+			frame( film.get( talent.icon() ) );
+		}
 	}
 
-	//in the hextech dungeon the talent slot shows its hextech rune icon instead
-	private static int iconFor( Talent talent ){
-		HextechRune rune = HextechRune.forTalent( Dungeon.hero, talent );
-		return rune != null ? rune.icon() : talent.icon();
+	private static String sheetFor( Talent talent ){
+		return HextechRune.forTalent( Dungeon.hero, talent ) != null
+				? Assets.Interfaces.HEXTECH_ICONS : Assets.Interfaces.TALENT_ICONS;
 	}
 
 	public TalentIcon(int icon){
