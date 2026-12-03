@@ -86,7 +86,6 @@ public enum HextechRune {
 	SOULSHIELD( 34 ),
 	RAMPAGE( 35 ),
 	BOUNTY( 37 ),
-	KILLHASTE( 38 ),
 	VANISH( 39 ),
 	CORPSEBURST( 40 ),
 
@@ -141,10 +140,17 @@ public enum HextechRune {
 	GUARDIAN( 92 ),
 	FRENZY( 93 );
 
-	public final int icon;
+	public final int order;
 
 	HextechRune( int order ) {
-		this.icon = order - 1;
+		this.order = order;
+	}
+
+	private static final int[] ICONS = { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,96,97,98,99,100,101,102,103,104,105,106,107 };
+
+	//talent icon sheet has blank frames every 32nd slot; this table skips them
+	public int icon() {
+		return ICONS[order - 1];
 	}
 
 	public String title() {
@@ -667,9 +673,6 @@ public enum HextechRune {
 						gold.quantity( Random.Int( 3, 5 * p ) );
 						gold.collect();
 						break;
-					case KILLHASTE:
-						Buff.affect( hero, Haste.class, 2f + p );
-						break;
 					case VANISH:
 						Buff.affect( hero, Invisibility.class, 2f + p );
 						break;
@@ -732,7 +735,7 @@ public enum HextechRune {
 						if (turn % 8 == 0) hero.HP = Math.min( hero.HT, hero.HP + 2 * p );
 	break;
 					case WANDSURGE:
-						if (turn % 12 == 0) {
+						if (turn % Math.max( 4, 12 - 2 * p ) == 0) {
 							for (com.shatteredpixel.shatteredpixeldungeon.items.Item it : hero.belongings.backpack.items) {
 								if (it instanceof com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) {
 									((com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand) it).charge( hero );
@@ -744,7 +747,7 @@ public enum HextechRune {
 						if (turn % 10 == 0) shield( hero, 2 * p );
 						break;
 					case FOCUS:
-						if (turn % 12 == 0) Buff.affect( hero, Haste.class, 1f );
+						if (turn % 12 == 0) Buff.affect( hero, Haste.class, 1f + 0.5f * p );
 						break;
 					case MEDITATE:
 						if (turn % 15 == 0) {

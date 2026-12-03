@@ -42,7 +42,7 @@ public class TalentIcon extends Image {
 	//in the hextech dungeon the talent slot shows its hextech rune icon instead
 	private static int iconFor( Talent talent ){
 		HextechRune rune = HextechRune.forTalent( Dungeon.hero, talent );
-		return rune != null ? rune.icon : talent.icon();
+		return rune != null ? rune.icon() : talent.icon();
 	}
 
 	public TalentIcon(int icon){

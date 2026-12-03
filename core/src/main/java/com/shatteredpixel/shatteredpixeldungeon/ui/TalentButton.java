@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -97,7 +98,12 @@ public class TalentButton extends Button {
 
 		fill.x = x+2;
 		fill.y = y + WIDTH - 1;
-		fill.size( pointsInTalent/(float)talent.maxPoints() * (WIDTH-4), 5);
+		//hextech runes don't show the yellow invested-points bar
+		if (Dungeon.isChallenged( Challenges.HAIKES )) {
+			fill.size( 0, 5 );
+		} else {
+			fill.size( pointsInTalent/(float)talent.maxPoints() * (WIDTH-4), 5);
+		}
 
 		bg.x = x;
 		bg.y = y;
