@@ -324,6 +324,7 @@ public class Hero extends Char {
 			runePairs[ri++] = e.getValue().ordinal();
 		}
 		bundle.put( RUNE_MAP, runePairs );
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.storeInBundle( bundle );
 		
 		bundle.put( ATTACK, attackSkill );
 		bundle.put( DEFENSE, defenseSkill );
@@ -368,6 +369,7 @@ public class Hero extends Char {
 		if (runeMap.isEmpty()) {
 			runeMap = HextechRune.rollForRun( this );
 		}
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.restoreFromBundle( bundle );
 		
 		attackSkill = bundle.getInt( ATTACK );
 		defenseSkill = bundle.getInt( DEFENSE );

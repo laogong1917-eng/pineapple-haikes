@@ -651,6 +651,7 @@ public enum HextechRune {
 
 	public static void onKill( Hero hero, Char enemy ) {
 		if (busy || hero == null || enemy == null) return;
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.onKill( hero, enemy );
 		busy = true;
 		try {
 			for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
@@ -769,6 +770,7 @@ public enum HextechRune {
 
 	public static void onNewFloor( Hero hero ) {
 		if (hero == null) return;
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.onNewFloor( hero );
 		resetCounters( hero );
 
 		for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
@@ -844,6 +846,7 @@ public enum HextechRune {
 
 	public static void onPickup( Hero hero, Item item ) {
 		if (hero == null || item == null) return;
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.onCollect( hero, item );
 		for (Map.Entry<Talent, HextechRune> e : hero.runeMap.entrySet()) {
 			int p = hero.pointsInTalent( e.getKey() );
 			if (p <= 0) continue;
