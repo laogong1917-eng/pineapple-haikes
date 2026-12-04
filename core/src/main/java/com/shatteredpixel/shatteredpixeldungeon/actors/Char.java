@@ -496,11 +496,6 @@ public abstract class Char extends Actor {
 				}
 
 				effectiveDamage = attackProc(enemy, effectiveDamage);
-
-				if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) {
-					effectiveDamage = Math.max( 1, Math.round( effectiveDamage * com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.damageMultiplier(
-							(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this ) ) );
-				}
 			}
 			if (visibleFight) {
 				if (effectiveDamage > 0 || !enemy.blockSound(Random.Float(0.96f, 1.05f))) {
@@ -784,10 +779,6 @@ public abstract class Char extends Actor {
 		speed *= Flow.speedBoost(this, glyphLevel(Flow.class));
 		speed *= Bulk.speedBoost(this, glyphLevel(Bulk.class));
 
-		if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob) {
-			speed *= com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.enemySpeedMultiplier();
-		}
-
 		return speed;
 	}
 
@@ -845,20 +836,6 @@ public abstract class Char extends Actor {
 		if(isInvulnerable(src.getClass())){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 			return;
-		}
-
-		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && this != src){
-			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onHit(
-					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) src, this, dmg );
-		}
-		if (this instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && src != this){
-			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onDamaged(
-					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg, src );
-			dmg = Math.max( 1, Math.round( dmg * com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.damageTakenMultiplier(
-					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this ) ) );
-			int soulLink = com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.soulLinkTransfer(
-					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) this, dmg );
-			dmg = Math.max( 1, dmg - soulLink );
 		}
 
 		if (!(src instanceof LifeLink || src instanceof Hunger) && buff(LifeLink.class) != null){
@@ -1143,8 +1120,8 @@ public abstract class Char extends Actor {
 	}
 	
 	public void die( Object src ) {
-		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && this != src){
-			com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.onKill(
+		if (src instanceof com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero && this != src) {
+			com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.onKill(
 					(com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero) src, this );
 		}
 		//something else is forcing death, so remove death mark to prevent conflicts

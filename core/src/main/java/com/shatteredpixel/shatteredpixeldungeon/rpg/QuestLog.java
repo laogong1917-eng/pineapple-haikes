@@ -124,12 +124,22 @@ public class QuestLog {
 		}
 	}
 
+	private static int lastDepth = -1;
+
+	//called once per hero turn, detects floor changes
+	public static void onAct( Hero hero ) {
+		if (hero == null) return;
+		if (Dungeon.depth != lastDepth) {
+			lastDepth = Dungeon.depth;
+			onNewFloor( hero );
+		}
+	}
+
 	public static void onNewFloor( Hero hero ) {
 		if (hero == null) return;
-		if (Dungeon.depth >= 1 && Dungeon.depth != boardDepth) {
-			boardDepth = Dungeon.depth;
-			if (Dungeon.depth == 1) {
-				spawnBoard( hero );
+		if (Dungeon.depth == 1 && boardDepth != 1) {
+			if (spawnBoard( hero )) {
+				boardDepth = 1;
 			}
 		}
 		for (Quest q : quests()) {
@@ -142,18 +152,33 @@ public class QuestLog {
 		}
 	}
 
-	private static void spawnBoard( Hero hero ) {
-		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard board =
-				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard();
-		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
-			int cell = hero.pos + i;
-			if (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( cell ) == null
-					&& Dungeon.level.passable[cell]) {
-				board.pos = cell;
-				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add( board );
-				return;
+	private static boolean alreadySpawned() {
+		if (Dungeon.level == null) return false;
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs) {
+			if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard) {
+				return true;
 			}
 		}
+		return false;
+	}
+
+	private static boolean spawnBoard( Hero hero ) {
+		if (alreadySpawned()) return true;
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard board =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard();
+
+		//first try next to the hero, then a bit further away
+		for (int radius = 1; radius <= 3; radius++) {
+			for (int i = 0; i < Dungeon.level.length(); i++) {
+				if (Dungeon.level.distance( hero.pos, i ) != radius) continue;
+				if (!Dungeon.level.passable[i]) continue;
+				if (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( i ) != null) continue;
+				board.pos = i;
+				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add( board );
+				return true;
+			}
+		}
+		return false;
 	}
 
 	//---- persistence ----

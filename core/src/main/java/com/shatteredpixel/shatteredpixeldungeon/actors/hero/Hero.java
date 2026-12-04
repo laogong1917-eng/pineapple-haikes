@@ -22,7 +22,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Bones;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -85,7 +84,6 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop;
@@ -216,7 +214,6 @@ public class Hero extends Char {
 	public HeroSubClass subClass = HeroSubClass.NONE;
 	public ArmorAbility armorAbility = null;
 	public ArrayList<LinkedHashMap<Talent, Integer>> talents = new ArrayList<>();
-	public LinkedHashMap<Talent, HextechRune> runeMap = new LinkedHashMap<>();
 	public LinkedHashMap<Talent, Talent> metamorphedTalents = new LinkedHashMap<>();
 	
 	private int attackSkill = 10;
@@ -305,7 +302,6 @@ public class Hero extends Char {
 	private static final String LEVEL		= "lvl";
 	private static final String EXPERIENCE	= "exp";
 	private static final String HTBOOST     = "htboost";
-	private static final String RUNE_MAP    = "hextech_rune_map";
 	
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -316,14 +312,6 @@ public class Hero extends Char {
 		bundle.put( SUBCLASS, subClass );
 		bundle.put( ABILITY, armorAbility );
 		Talent.storeTalentsInBundle( bundle, this );
-
-		int[] runePairs = new int[runeMap.size() * 2];
-		int ri = 0;
-		for (java.util.Map.Entry<Talent, HextechRune> e : runeMap.entrySet()) {
-			runePairs[ri++] = e.getKey().ordinal();
-			runePairs[ri++] = e.getValue().ordinal();
-		}
-		bundle.put( RUNE_MAP, runePairs );
 		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.storeInBundle( bundle );
 		
 		bundle.put( ATTACK, attackSkill );
@@ -355,20 +343,6 @@ public class Hero extends Char {
 		subClass = bundle.getEnum( SUBCLASS, HeroSubClass.class );
 		armorAbility = (ArmorAbility)bundle.get( ABILITY );
 		Talent.restoreTalentsFromBundle( bundle, this );
-
-		runeMap.clear();
-		int[] runePairs = bundle.getIntArray( RUNE_MAP );
-		if (runePairs != null) {
-			for (int i = 0; i + 1 < runePairs.length; i += 2) {
-				if (runePairs[i] >= 0 && runePairs[i] < Talent.values().length
-						&& runePairs[i + 1] >= 0 && runePairs[i + 1] < HextechRune.values().length) {
-					runeMap.put( Talent.values()[runePairs[i]], HextechRune.values()[runePairs[i + 1]] );
-				}
-			}
-		}
-		if (runeMap.isEmpty()) {
-			runeMap = HextechRune.rollForRun( this );
-		}
 		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.restoreFromBundle( bundle );
 		
 		attackSkill = bundle.getInt( ATTACK );
@@ -393,18 +367,7 @@ public class Hero extends Char {
 	}
 
 	public boolean hasTalent( Talent talent ){
-		//in the hextech dungeon all class talents are replaced by hextech runes
-		if (Dungeon.isChallenged( Challenges.HAIKES )){
-			return false;
-		}
 		return pointsInTalent(talent) > 0;
-	}
-
-	public boolean hasTalentSlot( Talent talent ){
-		for (LinkedHashMap<Talent, Integer> tier : talents){
-			if (tier.containsKey( talent )) return true;
-		}
-		return false;
 	}
 
 	public int pointsInTalent( Talent talent ){
@@ -423,7 +386,6 @@ public class Hero extends Char {
 			}
 		}
 		Talent.onTalentUpgraded(this, talent);
-		HextechRune.applyUpgrade( this, talent );
 	}
 
 	public int talentPointsSpent(int tier){
@@ -539,11 +501,6 @@ public class Hero extends Char {
 	
 	@Override
 	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-		//long shot: melee range targets cannot be attacked
-		if (HextechRune.has( this, HextechRune.LONG_SHOT )
-				&& enemy != null && Dungeon.level.distance( pos, enemy.pos ) < HextechRune.longShotMinRange( this )) {
-			return false;
-		}
 		boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
 		if (!(belongings.attackingWeapon() instanceof MissileWeapon)){
 			if (buff(Talent.PreciseAssaultTracker.class) != null){
@@ -788,7 +745,6 @@ public class Hero extends Char {
 		}
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
-		speed *= HextechRune.speedMultiplier( this );
 		
 		return speed;
 		
@@ -843,7 +799,7 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			
-			return delay * belongings.attackingWeapon().delayFactor( this ) * HextechRune.attackDelayMultiplier( this );
+			return delay * belongings.attackingWeapon().delayFactor( this );
 			
 		} else {
 			//Normally putting furor speed on unarmed attacks would be unnecessary
@@ -861,7 +817,7 @@ public class Hero extends Char {
 				delay = ((Weapon)belongings.weapon).augment.delayFactor(delay);
 			}
 
-			return delay/speed * HextechRune.attackDelayMultiplier( this );
+			return delay/speed;
 		}
 	}
 
@@ -893,7 +849,7 @@ public class Hero extends Char {
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
 
-		HextechRune.onTurn( this );
+		com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.onAct( this );
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
@@ -2000,19 +1956,6 @@ public class Hero extends Char {
 		Char ch = Actor.findChar( cell );
 		Heap heap = Dungeon.level.heaps.get( cell );
 
-		//long shot: tap a visible enemy 4+ tiles away in a straight line to shoot it
-		if (ch != null && ch != this && ch.alignment == Alignment.ENEMY
-				&& HextechRune.has( this, HextechRune.LONG_SHOT )) {
-			int dist = Dungeon.level.distance( pos, cell );
-			if (dist < HextechRune.longShotMinRange( this )) {
-				return true;
-			}
-			if (dist <= 6 + HextechRune.points( this, HextechRune.LONG_SHOT ) && HextechRune.clearShot( this, cell )) {
-				attack( ch, 1f, 0f, 1f );
-				return true;
-			}
-		}
-
 		if (Dungeon.level.map[cell] == Terrain.ALCHEMY && cell != pos) {
 			
 			curAction = new HeroAction.Alchemy( cell );
@@ -2081,8 +2024,6 @@ public class Hero extends Char {
 	}
 	
 	public void earnExp( int exp, Class source ) {
-
-		if (runeMap.containsValue( HextechRune.SACRIFICE )) exp = Math.round( exp * (1f + 0.25f * HextechRune.points( this, HextechRune.SACRIFICE )) );
 
 		//xp granted by ascension challenge is only for on-exp gain effects
 		if (source != AscensionChallenge.class) {

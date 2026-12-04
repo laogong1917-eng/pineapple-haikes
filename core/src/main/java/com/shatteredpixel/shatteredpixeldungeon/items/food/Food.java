@@ -123,13 +123,6 @@ public class Food extends Item {
 			GLog.n( Messages.get(Hunger.class, "cursedhorn") );
 		}
 
-		int glut = com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.points(
-				hero, com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.GLUTTONY );
-		if (glut > 0) {
-			foodVal *= 1f + 0.5f * glut;
-			hero.HP = Math.min( hero.HT, hero.HP + 5 * glut );
-		}
-
 		Buff.affect(hero, Hunger.class).satisfy(foodVal);
 	}
 	

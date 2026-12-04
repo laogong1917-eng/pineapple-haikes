@@ -23,7 +23,6 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
@@ -48,8 +47,7 @@ public class WndInfoTalent extends Window {
 		IconTitle titlebar = new IconTitle();
 
 		titlebar.icon( new TalentIcon( talent ) );
-		HextechRune rune = HextechRune.forTalent( Dungeon.hero, talent );
-		String title = Messages.titleCase( rune != null ? rune.title() : talent.title() );
+		String title = Messages.titleCase(talent.title());
 		if (points > 0){
 			title += " +" + points;
 		}
@@ -60,8 +58,7 @@ public class WndInfoTalent extends Window {
 		boolean metaDesc = (buttonCallback != null && buttonCallback.metamorphDesc()) ||
 				(Dungeon.hero != null && Dungeon.hero.metamorphedTalents.containsValue(talent));
 
-		RenderedTextBlock txtInfo = PixelScene.renderTextBlock(
-				rune != null ? rune.desc() : talent.desc(metaDesc), 6);
+		RenderedTextBlock txtInfo = PixelScene.renderTextBlock(talent.desc(metaDesc), 6);
 		txtInfo.maxWidth(width);
 		txtInfo.setPos(titlebar.left(), titlebar.bottom() + 2*GAP);
 		add( txtInfo );

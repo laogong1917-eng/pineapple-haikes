@@ -92,11 +92,6 @@ public abstract class Trap implements Bundlable {
 	}
 
 	public void trigger() {
-		if (Dungeon.hero != null && pos == Dungeon.hero.pos
-				&& com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.has( Dungeon.hero,
-						com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.LIGHTFOOT )) {
-			return;
-		}
 		if (active) {
 			if (Dungeon.level.heroFOV[pos]) {
 				Sample.INSTANCE.play(Assets.Sounds.TRAP);

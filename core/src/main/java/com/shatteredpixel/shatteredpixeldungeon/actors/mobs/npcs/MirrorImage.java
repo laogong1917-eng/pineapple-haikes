@@ -114,11 +114,6 @@ public class MirrorImage extends NPC {
 		} else {
 			damage = hero.damageRoll(); //handles ring of force
 		}
-		int power = com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.points( hero,
-				com.shatteredpixel.shatteredpixeldungeon.hextech.HextechRune.MIRROR_POWER );
-		if (power > 0) {
-			return Math.max( 1, Math.round( damage * (0.5f + 0.25f * power) ) );
-		}
 		return (damage+1)/2; //half hero damage, rounded up
 	}
 	
