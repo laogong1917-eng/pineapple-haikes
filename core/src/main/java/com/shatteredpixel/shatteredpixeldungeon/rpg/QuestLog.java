@@ -82,9 +82,9 @@ public class QuestLog {
 
 		q.state = Quest.State.CLAIMED;
 
-		Gold gold = new Gold();
-		gold.quantity( q.rewardGold );
-		gold.collect();
+		Dungeon.gold += q.rewardGold;
+		com.shatteredpixel.shatteredpixeldungeon.Statistics.goldCollected += q.rewardGold;
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "任务奖励：" + q.rewardGold + " 金币" );
 
 		unlockNext( q );
 		return true;
