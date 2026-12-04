@@ -181,6 +181,46 @@ public class QuestLog {
 		return false;
 	}
 
+	//---- town hub ----
+
+	public static void addTownPortal( com.shatteredpixel.shatteredpixeldungeon.levels.Level level ) {
+		if (level.getTransition( com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT ) != null) {
+			return;
+		}
+
+		int entrance = level.entrance();
+		int portalCell = -1;
+		outer:
+		for (int radius = 1; radius <= 3; radius++) {
+			for (int i = 0; i < level.length(); i++) {
+				if (level.distance( entrance, i ) != radius) continue;
+				if (!level.passable[i] || level.map[i] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.ENTRANCE) continue;
+				if (level.findMob( i ) != null) continue;
+				portalCell = i;
+				break outer;
+			}
+		}
+		if (portalCell == -1) return;
+
+		level.transitions.add( new com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition(
+				level, portalCell,
+				com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT,
+				1, 2,
+				com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_ENTRANCE ) );
+
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal portal =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal();
+		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
+			int cell = portalCell + i;
+			if (cell >= 0 && cell < level.length() && level.passable[cell]
+					&& level.findMob( cell ) == null && cell != entrance) {
+				portal.pos = cell;
+				level.mobs.add( portal );
+				return;
+			}
+		}
+	}
+
 	//---- persistence ----
 
 	public static void storeInBundle( Bundle bundle ) {
