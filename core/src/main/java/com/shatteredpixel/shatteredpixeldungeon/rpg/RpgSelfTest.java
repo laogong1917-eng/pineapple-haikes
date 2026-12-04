@@ -35,15 +35,19 @@ public class RpgSelfTest {
 						stage = 2;
 						check( "town level loaded", Dungeon.level instanceof TownLevel,
 								Dungeon.level.getClass().getSimpleName() );
-						boolean shop = false, board = false, portal = false;
+						boolean shop = false, board = false, portal = false, inn = false, smith = false;
 						for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs) {
 							if (m instanceof Shopkeeper) shop = true;
 							if (m instanceof RpgQuestBoard) board = true;
 							if (m instanceof TownPortal) portal = true;
+							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampInnkeeper) inn = true;
+							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith) smith = true;
 						}
 						check( "town has shopkeeper", shop, null );
 						check( "town has quest board", board, null );
 						check( "town has return portal", portal, null );
+						check( "town has innkeeper", inn, null );
+						check( "town has blacksmith", smith, null );
 						TownPortal.travel();
 					}
 					break;
@@ -101,5 +105,23 @@ public class RpgSelfTest {
 		QuestLog.claim( Dungeon.hero, "ch1_q3" );
 		Quest c2q1 = QuestLog.byId( "ch2_q1" );
 		check( "chapter 2 unlocked", c2q1.state == Quest.State.ACTIVE, c2q1.state.name() );
+
+		//camp services
+		Dungeon.gold = 500;
+		Dungeon.hero.HP = 1;
+		boolean rested = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampInnkeeper.rest();
+		check( "innkeeper heals", rested && Dungeon.hero.HP == Dungeon.hero.HT,
+				"hp=" + Dungeon.hero.HP + "/" + Dungeon.hero.HT + " gold=" + Dungeon.gold );
+
+		com.shatteredpixel.shatteredpixeldungeon.items.Item weapon = Dungeon.hero.belongings.weapon();
+		if (weapon != null) {
+			int lvl = weapon.level();
+			int goldBefore2 = Dungeon.gold;
+			boolean forged = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.upgrade( weapon );
+			check( "blacksmith upgrades", forged && weapon.level() == lvl + 1 && Dungeon.gold < goldBefore2,
+					lvl + " -> " + weapon.level() + " gold " + goldBefore2 + " -> " + Dungeon.gold );
+		} else {
+			check( "blacksmith upgrades", false, "no weapon" );
+		}
 	}
 }
