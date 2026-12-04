@@ -57,6 +57,8 @@ public class TownLevel extends Level {
 				LevelTransition.Type.BRANCH_ENTRANCE, 1, 0,
 				LevelTransition.Type.BRANCH_EXIT ) );
 
+
+
 		return true;
 	}
 
@@ -85,10 +87,32 @@ public class TownLevel extends Level {
 	protected void createItems() {
 	}
 
+	private float createdAt = -1;
+
+	@Override
+	public void create() {
+		super.create();
+		createdAt = System.currentTimeMillis();
+	}
+
 	@Override
 	public boolean activateTransition( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero,
 			LevelTransition transition ) {
+		//ignore transitions right after arriving, otherwise the hero can bounce
+		if (createdAt > 0 && System.currentTimeMillis() - createdAt < 2000L) {
+			return false;
+		}
 		return super.activateTransition( hero, transition );
+	}
+
+	@Override
+	public int entrance() {
+		return arrivalCell;
+	}
+
+	@Override
+	public int exit() {
+		return arrivalCell;
 	}
 
 	@Override

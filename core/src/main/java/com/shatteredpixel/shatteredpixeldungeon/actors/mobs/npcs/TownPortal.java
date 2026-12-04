@@ -37,22 +37,23 @@ public class TownPortal extends NPC {
 	@Override
 	public boolean interact( Char c ) {
 		if (c != Dungeon.hero) return true;
+		travel();
+		return true;
+	}
 
+	public static void travel() {
 		Level.beforeTransition();
 		if (Dungeon.branch == 0) {
-			//go to town
 			InterlevelScene.curTransition = new LevelTransition( Dungeon.level, Dungeon.hero.pos,
 					LevelTransition.Type.BRANCH_ENTRANCE, 1, 2,
 					LevelTransition.Type.BRANCH_ENTRANCE );
 			InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
 		} else {
-			//back to the dungeon
 			InterlevelScene.curTransition = new LevelTransition( Dungeon.level, Dungeon.hero.pos,
 					LevelTransition.Type.BRANCH_EXIT, 1, 0,
 					LevelTransition.Type.BRANCH_EXIT );
 			InterlevelScene.mode = InterlevelScene.Mode.ASCEND;
 		}
 		Game.switchScene( InterlevelScene.class );
-		return true;
 	}
 }

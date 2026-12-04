@@ -51,8 +51,8 @@ public class QuestLog {
 				Quest.Type.KILL, "*", 8, 120 );
 		Quest q2 = new Quest( "ch1_q2", "储备金币", "累计拾取 40 金币，为远征做准备。",
 				Quest.Type.COLLECT, "Gold", 40, 150 );
-		Quest q3 = new Quest( "ch1_q3", "深入第五层", "抵达地牢第 5 层，找到第一章的 Boss。",
-				Quest.Type.REACH, "5", 1, 300 );
+		Quest q3 = new Quest( "ch1_q3", "第一章 Boss", "在第五层击败腐化史莱姆，为小镇夺回通往下层的路。",
+				Quest.Type.KILL, "Goo", 1, 300 );
 
 		q1.state = Quest.State.ACTIVE;
 
@@ -112,6 +112,10 @@ public class QuestLog {
 				q.addProgress( 1 );
 			}
 		}
+
+		if (enemy.getClass().getSimpleName().equals( "Goo" ) && Dungeon.depth == 5) {
+			Dialogue.show( Dialogue.CHAPTER_ONE_CLEAR );
+		}
 	}
 
 	public static void onCollect( Hero hero, Item item ) {
@@ -125,6 +129,7 @@ public class QuestLog {
 	}
 
 	private static int lastDepth = -1;
+	private static boolean introShown = false;
 
 	//called once per hero turn, detects floor changes
 	public static void onAct( Hero hero ) {
@@ -137,6 +142,11 @@ public class QuestLog {
 
 	public static void onNewFloor( Hero hero ) {
 		if (hero == null) return;
+		if (Dungeon.depth == 1 && !introShown) {
+			introShown = true;
+			Dialogue.show( Dialogue.CHAPTER_ONE_INTRO );
+		}
+
 		if (Dungeon.depth == 1 && boardDepth != 1) {
 			if (spawnBoard( hero )) {
 				boardDepth = 1;
@@ -184,38 +194,28 @@ public class QuestLog {
 	//---- town hub ----
 
 	public static void addTownPortal( com.shatteredpixel.shatteredpixeldungeon.levels.Level level ) {
-		if (level.getTransition( com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT ) != null) {
-			return;
+		for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : level.mobs) {
+			if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal) {
+				return;
+			}
 		}
 
 		int entrance = level.entrance();
-		int portalCell = -1;
-		outer:
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal portal =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal();
+
 		for (int radius = 1; radius <= 3; radius++) {
 			for (int i = 0; i < level.length(); i++) {
 				if (level.distance( entrance, i ) != radius) continue;
-				if (!level.passable[i] || level.map[i] == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.ENTRANCE) continue;
+				if (!level.passable[i]) continue;
 				if (level.findMob( i ) != null) continue;
-				portalCell = i;
-				break outer;
-			}
-		}
-		if (portalCell == -1) return;
-
-		level.transitions.add( new com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition(
-				level, portalCell,
-				com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT,
-				1, 2,
-				com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_ENTRANCE ) );
-
-		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal portal =
-				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal();
-		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
-			int cell = portalCell + i;
-			if (cell >= 0 && cell < level.length() && level.passable[cell]
-					&& level.findMob( cell ) == null && cell != entrance) {
-				portal.pos = cell;
+				portal.pos = i;
 				level.mobs.add( portal );
+				level.transitions.add( new com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition(
+						level, i,
+						com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT,
+						1, 2,
+						com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_ENTRANCE ) );
 				return;
 			}
 		}
@@ -225,6 +225,7 @@ public class QuestLog {
 
 	public static void storeInBundle( Bundle bundle ) {
 		init();
+		bundle.put( "ch1_intro", introShown );
 		for (Quest q : quests) {
 			q.storeInBundle( bundle );
 		}
@@ -232,6 +233,7 @@ public class QuestLog {
 
 	public static void restoreFromBundle( Bundle bundle ) {
 		init();
+		if (bundle.contains( "ch1_intro" )) introShown = bundle.getBoolean( "ch1_intro" );
 		for (Quest q : quests) {
 			q.restoreFromBundle( bundle );
 		}
