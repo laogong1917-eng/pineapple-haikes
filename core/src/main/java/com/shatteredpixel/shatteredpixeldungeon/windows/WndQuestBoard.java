@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.rpg.Quest;
+import com.shatteredpixel.shatteredpixeldungeon.rpg.MetaProfile;
 import com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -23,6 +24,23 @@ public class WndQuestBoard extends Window {
 		return "第一章";
 	}
 
+	private String flavorText() {
+		Quest q1 = QuestLog.byId( "ch1_q1" );
+		Quest boss = QuestLog.byId( "ch1_q3" );
+		Quest c2boss = QuestLog.byId( "ch2_q2" );
+
+		if (c2boss != null && c2boss.state == Quest.State.DONE) {
+			return "镇长：\"第二章也过了？地牢深处的门，真的在为你打开。\"";
+		}
+		if (boss != null && boss.state == Quest.State.CLAIMED) {
+			return "镇长：\"第二道门已经开了，往下走吧。\"";
+		}
+		if (q1 != null && q1.state == Quest.State.CLAIMED) {
+			return "镇长：\"先攒点金币，地牢里的商人不收赊账。\"";
+		}
+		return "镇长：\"新来的？先把第一层清干净，活下来再说。\"";
+	}
+
 	public WndQuestBoard() {
 		super();
 
@@ -33,6 +51,13 @@ public class WndQuestBoard extends Window {
 		title.setPos( (WIDTH - title.width()) / 2f, y );
 		add( title );
 		y = (int)(title.bottom() + 3*GAP);
+
+		RenderedTextBlock flavor = PixelScene.renderTextBlock( flavorText(), 6 );
+		flavor.maxWidth( WIDTH );
+		flavor.hardlight( 0x9FD8FF );
+		flavor.setPos( 0, y );
+		add( flavor );
+		y = (int)(flavor.bottom() + 4*GAP);
 
 		for (final Quest q : QuestLog.quests()) {
 
@@ -86,6 +111,14 @@ public class WndQuestBoard extends Window {
 
 			y += 4;
 		}
+
+		RenderedTextBlock meta = PixelScene.renderTextBlock(
+				"累计击杀 " + MetaProfile.kills + " ｜ 通关章节 " + MetaProfile.chapters + " ｜ 最深层数 " + MetaProfile.bestDepth, 6 );
+		meta.maxWidth( WIDTH );
+		meta.hardlight( 0x888888 );
+		meta.setPos( 0, y + 2*GAP );
+		add( meta );
+		y = (int)(meta.bottom() + GAP);
 
 		resize( WIDTH, y + GAP );
 	}

@@ -66,6 +66,11 @@ public class RpgSelfTest {
 	private static void logicTests() {
 		QuestLog.init();
 
+		MetaProfile.load();
+		int killsBefore = MetaProfile.kills;
+		QuestLog.onKill( Dungeon.hero, new Rat() );
+		check( "meta kills increment", MetaProfile.kills == killsBefore + 1, killsBefore + " -> " + MetaProfile.kills );
+
 		check( "five chapter quests", QuestLog.quests().size() == 5, "" + QuestLog.quests().size() );
 		Quest q1 = QuestLog.byId( "ch1_q1" ), q2 = QuestLog.byId( "ch1_q2" ), q3 = QuestLog.byId( "ch1_q3" );
 		check( "q1 active at start", q1.state == Quest.State.ACTIVE, q1.state.name() );

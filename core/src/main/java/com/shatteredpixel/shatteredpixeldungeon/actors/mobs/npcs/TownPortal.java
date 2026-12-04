@@ -54,7 +54,29 @@ public class TownPortal extends NPC {
 	@Override
 	public boolean interact( Char c ) {
 		if (c != Dungeon.hero) return true;
-		travel();
+
+		final boolean toTown = Dungeon.branch == 0;
+
+		Game.runOnRenderThread( new com.watabou.utils.Callback() {
+			@Override
+			public void call() {
+				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.show(
+						new com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions(
+								"引路幽魂",
+								toTown
+										? "「跟我来，我带你去据点歇歇脚。」\n\n要现在前往据点吗？"
+										: "「要回到地牢里去了吗？我不会拦你。」\n\n要现在返回地牢吗？",
+								"出发", "再等等" ) {
+							@Override
+							protected void onSelect( int index ) {
+								super.onSelect( index );
+								if (index == 0) {
+									travel();
+								}
+							}
+						} );
+			}
+		} );
 		return true;
 	}
 

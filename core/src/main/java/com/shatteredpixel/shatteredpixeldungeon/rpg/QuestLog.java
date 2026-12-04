@@ -113,6 +113,7 @@ public class QuestLog {
 
 	public static void onKill( Hero hero, Char enemy ) {
 		if (hero == null || enemy == null) return;
+		MetaProfile.onKill();
 		for (Quest q : quests()) {
 			if (q.type != Quest.Type.KILL || q.state != Quest.State.ACTIVE) continue;
 			if (q.target.equals( "*" ) || q.target.equals( enemy.getClass().getSimpleName() )) {
@@ -121,7 +122,12 @@ public class QuestLog {
 		}
 
 		if (enemy.getClass().getSimpleName().equals( "Goo" ) && Dungeon.depth == 5) {
+			MetaProfile.onChapterCleared();
 			Dialogue.show( Dialogue.CHAPTER_ONE_CLEAR );
+		}
+
+		if (enemy.getClass().getSimpleName().equals( "Tengu" ) && Dungeon.depth == 10) {
+			MetaProfile.onChapterCleared();
 		}
 	}
 
@@ -150,6 +156,7 @@ public class QuestLog {
 
 	public static void onNewFloor( Hero hero ) {
 		if (hero == null) return;
+		MetaProfile.onDepth( Dungeon.depth );
 		if (Dungeon.depth == 1 && !introShown) {
 			introShown = true;
 			Dialogue.show( Dialogue.CHAPTER_ONE_INTRO );

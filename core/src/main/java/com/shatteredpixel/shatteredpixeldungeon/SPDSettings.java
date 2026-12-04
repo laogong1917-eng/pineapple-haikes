@@ -475,4 +475,15 @@ public class SPDSettings extends GameSettings {
 	public static int fulLScreenMonitor(){
 		return getInt( KEY_FULLSCREEN_MONITOR, 0 );
 	}
+
+	//---- rpg meta progression ----
+
+	public static int getMetaInt( String key, int def ) {
+		return getInt( key, def, 0, Integer.MAX_VALUE );
+	}
+
+	public static void putMetaInt( String key, int value ) {
+		put( key, value );
+	}
+
 }
