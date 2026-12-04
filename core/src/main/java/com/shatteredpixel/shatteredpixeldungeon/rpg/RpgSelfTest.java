@@ -119,10 +119,15 @@ public class RpgSelfTest {
 		if (weapon != null) {
 			int lvl = weapon.level();
 			int goldBefore2 = Dungeon.gold;
-			boolean forged = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.upgrade( weapon );
-			check( "blacksmith upgrades", forged && weapon.level() == lvl + 1 && Dungeon.gold < goldBefore2,
+			boolean forged = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.polish( weapon );
+			check( "blacksmith polishes", forged && weapon.level() == lvl + 1 && Dungeon.gold < goldBefore2,
 					lvl + " -> " + weapon.level() + " gold " + goldBefore2 + " -> " + Dungeon.gold );
-		} else {
+
+			Dungeon.gold = 800;
+			int enchantGold = Dungeon.gold;
+			boolean enchanted = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.enchant( weapon );
+			check( "blacksmith enchants", enchanted && Dungeon.gold < enchantGold,
+					enchantGold + " -> " + Dungeon.gold );		} else {
 			check( "blacksmith upgrades", false, "no weapon" );
 		}
 
