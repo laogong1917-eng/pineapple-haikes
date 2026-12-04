@@ -35,19 +35,21 @@ public class RpgSelfTest {
 						stage = 2;
 						check( "town level loaded", Dungeon.level instanceof TownLevel,
 								Dungeon.level.getClass().getSimpleName() );
-						boolean shop = false, board = false, portal = false, inn = false, smith = false;
+						boolean shop = false, board = false, portal = false, inn = false, smith = false, gambler = false;
 						for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs) {
 							if (m instanceof Shopkeeper) shop = true;
 							if (m instanceof RpgQuestBoard) board = true;
 							if (m instanceof TownPortal) portal = true;
 							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampInnkeeper) inn = true;
 							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith) smith = true;
+							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampGambler) gambler = true;
 						}
 						check( "town has shopkeeper", shop, null );
 						check( "town has quest board", board, null );
 						check( "town has return portal", portal, null );
 						check( "town has innkeeper", inn, null );
 						check( "town has blacksmith", smith, null );
+						check( "town has gambler", gambler, null );
 						TownPortal.travel();
 					}
 					break;
@@ -123,5 +125,13 @@ public class RpgSelfTest {
 		} else {
 			check( "blacksmith upgrades", false, "no weapon" );
 		}
+
+		Dungeon.gold = 500;
+		com.shatteredpixel.shatteredpixeldungeon.items.Item pulled =
+				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampGambler.pull();
+		check( "gambler gives an item", pulled != null, pulled == null ? "null" : pulled.name() );
+		Dungeon.gold = 10;
+		check( "gambler refuses when broke",
+				com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampGambler.pull() == null, null );
 	}
 }
