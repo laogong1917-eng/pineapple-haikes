@@ -5,21 +5,31 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.StatueSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.GhostSprite;
 import com.watabou.noosa.Game;
 
 //travels between the dungeon and the town hub
 public class TownPortal extends NPC {
 
 	{
-		spriteClass = StatueSprite.class;
+		spriteClass = GhostSprite.class;
 	}
 
 	@Override
 	protected void onAdd() {
 		super.onAdd();
-		//distinct look from the quest board statue
-		if (sprite != null) sprite.hardlight( 0x66CCFF );
+		//soft blue glow so the spirit reads as a portal
+		if (sprite != null) sprite.hardlight( 0x9FE8FF );
+	}
+
+	@Override
+	public String name() {
+		return "引路幽魂";
+	}
+
+	@Override
+	public String description() {
+		return "一缕守着据点出口的幽魂，愿意把你送回地牢。";
 	}
 
 	@Override
