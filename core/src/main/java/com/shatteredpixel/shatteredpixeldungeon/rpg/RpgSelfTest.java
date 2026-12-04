@@ -66,7 +66,7 @@ public class RpgSelfTest {
 	private static void logicTests() {
 		QuestLog.init();
 
-		check( "three chapter quests", QuestLog.quests().size() == 3, "" + QuestLog.quests().size() );
+		check( "five chapter quests", QuestLog.quests().size() == 5, "" + QuestLog.quests().size() );
 		Quest q1 = QuestLog.byId( "ch1_q1" ), q2 = QuestLog.byId( "ch1_q2" ), q3 = QuestLog.byId( "ch1_q3" );
 		check( "q1 active at start", q1.state == Quest.State.ACTIVE, q1.state.name() );
 		check( "q2 locked at start", q2.state == Quest.State.LOCKED, q2.state.name() );
@@ -93,5 +93,8 @@ public class RpgSelfTest {
 		QuestLog.onKill( Dungeon.hero, new Goo() );
 		Dungeon.depth = depth;
 		check( "q3 completed by boss", q3.state == Quest.State.DONE, q3.state.name() );
+		QuestLog.claim( Dungeon.hero, "ch1_q3" );
+		Quest c2q1 = QuestLog.byId( "ch2_q1" );
+		check( "chapter 2 unlocked", c2q1.state == Quest.State.ACTIVE, c2q1.state.name() );
 	}
 }

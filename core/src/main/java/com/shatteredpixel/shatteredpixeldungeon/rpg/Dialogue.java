@@ -18,6 +18,11 @@ public class Dialogue {
 			"你从它体内取出一枚发烫的符文石，石碑上的第一条刻痕亮了起来。\n\n" +
 			"通往更深处的路，似乎开了。";
 
+	public static final String CHAPTER_TWO_INTRO =
+			"空气中的酸味淡了，取而代之的是铁锈与旧血。\n\n" +
+			"石碑上的第二道刻痕亮起，像是有什么东西在更深处等你。\n\n" +
+			"回据点补给一下，再往下走吧。";
+
 	public static void show( final String text ) {
 		Game.runOnRenderThread( new Callback() {
 			@Override

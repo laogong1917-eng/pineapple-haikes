@@ -54,11 +54,18 @@ public class QuestLog {
 		Quest q3 = new Quest( "ch1_q3", "第一章 Boss", "在第五层击败腐化史莱姆，为小镇夺回通往下层的路。",
 				Quest.Type.KILL, "Goo", 1, 300 );
 
+		Quest c2q1 = new Quest( "ch2_q1", "深入第二区", "抵达地牢第 10 层。",
+				Quest.Type.REACH, "10", 1, 400 );
+		Quest c2q2 = new Quest( "ch2_q2", "第二章 Boss", "击败第二章 Boss「 Tengu 」，为小镇打开更深的门。",
+				Quest.Type.KILL, "Tengu", 1, 600 );
+
 		q1.state = Quest.State.ACTIVE;
 
 		quests.add( q1 );
 		quests.add( q2 );
 		quests.add( q3 );
+		quests.add( c2q1 );
+		quests.add( c2q2 );
 	}
 
 	public static Quest byId( String id ) {
@@ -130,6 +137,7 @@ public class QuestLog {
 
 	private static int lastDepth = -1;
 	private static boolean introShown = false;
+	private static boolean chapterTwoShown = false;
 
 	//called once per hero turn, detects floor changes
 	public static void onAct( Hero hero ) {
@@ -145,6 +153,14 @@ public class QuestLog {
 		if (Dungeon.depth == 1 && !introShown) {
 			introShown = true;
 			Dialogue.show( Dialogue.CHAPTER_ONE_INTRO );
+		}
+
+		if (Dungeon.depth >= 6 && !chapterTwoShown) {
+			Quest boss = byId( "ch1_q3" );
+			if (boss != null && boss.state == Quest.State.CLAIMED) {
+				chapterTwoShown = true;
+				Dialogue.show( Dialogue.CHAPTER_TWO_INTRO );
+			}
 		}
 
 		if (Dungeon.depth == 1 && Dungeon.branch == 0 && boardDepth != 1) {
@@ -242,6 +258,7 @@ public class QuestLog {
 	public static void storeInBundle( Bundle bundle ) {
 		init();
 		bundle.put( "ch1_intro", introShown );
+		bundle.put( "ch2_intro", chapterTwoShown );
 		for (Quest q : quests) {
 			q.storeInBundle( bundle );
 		}
@@ -250,6 +267,7 @@ public class QuestLog {
 	public static void restoreFromBundle( Bundle bundle ) {
 		init();
 		if (bundle.contains( "ch1_intro" )) introShown = bundle.getBoolean( "ch1_intro" );
+		if (bundle.contains( "ch2_intro" )) chapterTwoShown = bundle.getBoolean( "ch2_intro" );
 		for (Quest q : quests) {
 			q.restoreFromBundle( bundle );
 		}

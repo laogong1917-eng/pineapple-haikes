@@ -15,12 +15,20 @@ public class WndQuestBoard extends Window {
 	private static final int WIDTH = 210;
 	private static final int GAP = 2;
 
+	private String chapterName() {
+		Quest boss = QuestLog.byId( "ch1_q3" );
+		if (boss != null && boss.state == Quest.State.CLAIMED) {
+			return "第二章";
+		}
+		return "第一章";
+	}
+
 	public WndQuestBoard() {
 		super();
 
 		int y = 0;
 
-		RenderedTextBlock title = PixelScene.renderTextBlock( "任务板 · 第一章", 9 );
+		RenderedTextBlock title = PixelScene.renderTextBlock( "任务板 · " + chapterName(), 9 );
 		title.hardlight( TITLE_COLOR );
 		title.setPos( (WIDTH - title.width()) / 2f, y );
 		add( title );
