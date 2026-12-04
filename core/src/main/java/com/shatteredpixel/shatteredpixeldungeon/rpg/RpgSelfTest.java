@@ -127,8 +127,18 @@ public class RpgSelfTest {
 			int enchantGold = Dungeon.gold;
 			boolean enchanted = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.enchant( weapon );
 			check( "blacksmith enchants", enchanted && Dungeon.gold < enchantGold,
-					enchantGold + " -> " + Dungeon.gold );		} else {
-			check( "blacksmith upgrades", false, "no weapon" );
+					enchantGold + " -> " + Dungeon.gold );
+
+			Dungeon.gold = 600;
+			boolean reforged = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.reforge( weapon );
+			check( "blacksmith reforges", reforged && Dungeon.gold < 600, "gold=" + Dungeon.gold );
+
+			Dungeon.gold = 600;
+			boolean tempered = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.temper( weapon );
+			check( "blacksmith tempers", tempered && ((com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon) weapon).augment
+					!= com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon.Augment.NONE, "gold=" + Dungeon.gold );
+		} else {
+			check( "blacksmith services", false, "no weapon" );
 		}
 
 		Dungeon.gold = 500;
