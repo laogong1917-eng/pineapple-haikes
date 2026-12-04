@@ -147,7 +147,7 @@ public class QuestLog {
 			Dialogue.show( Dialogue.CHAPTER_ONE_INTRO );
 		}
 
-		if (Dungeon.depth == 1 && boardDepth != 1) {
+		if (Dungeon.depth == 1 && Dungeon.branch == 0 && boardDepth != 1) {
 			if (spawnBoard( hero )) {
 				boardDepth = 1;
 			}
@@ -178,11 +178,21 @@ public class QuestLog {
 				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard();
 
 		//first try next to the hero, then a bit further away
-		for (int radius = 1; radius <= 3; radius++) {
+		int entrance = Dungeon.level.entrance();
+		for (int radius = 2; radius <= 4; radius++) {
 			for (int i = 0; i < Dungeon.level.length(); i++) {
 				if (Dungeon.level.distance( hero.pos, i ) != radius) continue;
 				if (!Dungeon.level.passable[i]) continue;
 				if (com.shatteredpixel.shatteredpixeldungeon.actors.Actor.findChar( i ) != null) continue;
+				if (Dungeon.level.distance( entrance, i ) < 2) continue;
+				boolean nearPortal = false;
+				for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs) {
+					if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownPortal
+							&& Dungeon.level.distance( m.pos, i ) < 2) {
+						nearPortal = true;
+					}
+				}
+				if (nearPortal) continue;
 				board.pos = i;
 				com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene.add( board );
 				return true;

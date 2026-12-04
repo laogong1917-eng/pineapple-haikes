@@ -16,6 +16,13 @@ public class TownPortal extends NPC {
 	}
 
 	@Override
+	protected void onAdd() {
+		super.onAdd();
+		//distinct look from the quest board statue
+		if (sprite != null) sprite.hardlight( 0x66CCFF );
+	}
+
+	@Override
 	public int defenseSkill( Char enemy ) {
 		return INFINITE_EVASION;
 	}

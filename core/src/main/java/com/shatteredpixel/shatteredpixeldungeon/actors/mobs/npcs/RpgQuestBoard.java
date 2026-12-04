@@ -15,6 +15,13 @@ public class RpgQuestBoard extends NPC {
 	}
 
 	@Override
+	protected void onAdd() {
+		super.onAdd();
+		//gold statue, distinct from the blue return portal
+		if (sprite != null) sprite.hardlight( 0xFFD479 );
+	}
+
+	@Override
 	public int defenseSkill( Char enemy ) {
 		return INFINITE_EVASION;
 	}

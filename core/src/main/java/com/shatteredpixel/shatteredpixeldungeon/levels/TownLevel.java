@@ -65,19 +65,19 @@ public class TownLevel extends Level {
 	@Override
 	protected void createMobs() {
 		Shopkeeper shop = new Shopkeeper();
-		shop.pos = (H / 2) * W + W / 2 - 3;
+		shop.pos = (H / 2) * W + W / 2 + 4;
 		if (Actor.findChar( shop.pos ) == null && map[shop.pos] != Terrain.WALL) {
 			mobs.add( shop );
 		}
 
 		RpgQuestBoard board = new RpgQuestBoard();
-		board.pos = (H / 2) * W + W / 2 + 3;
+		board.pos = (H / 2) * W + W / 2 - 4;
 		if (Actor.findChar( board.pos ) == null && map[board.pos] != Terrain.WALL) {
 			mobs.add( board );
 		}
 
 		TownPortal portal = new TownPortal();
-		portal.pos = arrivalCell - W;
+		portal.pos = 2 * W + W / 2;
 		if (Actor.findChar( portal.pos ) == null && map[portal.pos] != Terrain.WALL) {
 			mobs.add( portal );
 		}
@@ -98,11 +98,8 @@ public class TownLevel extends Level {
 	@Override
 	public boolean activateTransition( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero,
 			LevelTransition transition ) {
-		//ignore transitions right after arriving, otherwise the hero can bounce
-		if (createdAt > 0 && System.currentTimeMillis() - createdAt < 2000L) {
-			return false;
-		}
-		return super.activateTransition( hero, transition );
+		//the town is a destination only: leaving is done through the portal npc
+		return false;
 	}
 
 	@Override
