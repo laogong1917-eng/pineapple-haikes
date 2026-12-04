@@ -20,7 +20,7 @@ import com.watabou.utils.Random;
 //camp gambler: pay gold, get a random item
 public class CampGambler extends NPC {
 
-	public static final int COST = 40;
+	public static final int COST = 100;
 
 	{
 		spriteClass = ShopkeeperSprite.class;
@@ -39,7 +39,7 @@ public class CampGambler extends NPC {
 
 	@Override
 	public String description() {
-		return "「四十金币一次，童叟无欺——敢不敢赌一把？」";
+		return "「一百金币一次，童叟无欺——敢不敢赌一把？」";
 	}
 
 	@Override
@@ -104,7 +104,7 @@ public class CampGambler extends NPC {
 			@Override
 			public void call() {
 				GameScene.show( new WndOptions( "赌徒",
-						"「四十金币一次，抽到什么算什么。」\n\n要抽一次吗？",
+						"「一百金币一次，抽到什么算什么。」\n\n要抽一次吗？",
 						"抽一次（" + COST + " 金币）", "算了" ) {
 					@Override
 					protected void onSelect( int index ) {

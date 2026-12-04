@@ -48,7 +48,7 @@ public class CampBlacksmith extends NPC {
 	}
 
 	public static int cost( Item item ) {
-		return 50 + 30 * Math.max( 0, item.level() );
+		return 200 + 150 * Math.max( 0, item.level() );
 	}
 
 	public static boolean upgrade( Item item ) {

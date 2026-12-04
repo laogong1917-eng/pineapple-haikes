@@ -12,7 +12,7 @@ import com.watabou.utils.Callback;
 //camp innkeeper: pay gold to fully heal
 public class CampInnkeeper extends NPC {
 
-	public static final int COST = 25;
+	//price scales with the hero's level
 
 	{
 		spriteClass = ShopkeeperSprite.class;
@@ -53,12 +53,18 @@ public class CampInnkeeper extends NPC {
 		return true;
 	}
 
+	public static int cost() {
+		int lvl = Dungeon.hero == null ? 1 : Dungeon.hero.lvl;
+		return 40 + 15 * lvl;
+	}
+
 	public static boolean rest() {
 		if (Dungeon.hero == null) return false;
-		if (Dungeon.gold < COST) return false;
-		Dungeon.gold -= COST;
+		int c = cost();
+		if (Dungeon.gold < c) return false;
+		Dungeon.gold -= c;
 		Dungeon.hero.HP = Dungeon.hero.HT;
-		GLog.i( "你睡了一觉，恢复如初（-" + COST + " 金币）。" );
+		GLog.i( "你睡了一觉，恢复如初（-" + c + " 金币）。" );
 		return true;
 	}
 
@@ -69,7 +75,7 @@ public class CampInnkeeper extends NPC {
 			@Override
 			public void call() {
 				GameScene.show( new WndOptions( "旅店老板",
-						"「睡一觉吧，醒来就精神了。」\n\n花费 " + COST + " 金币，回满生命。",
+						"「睡一觉吧，醒来就精神了。」\n\n花费 " + cost() + " 金币，回满生命。",
 						"住下", "算了" ) {
 					@Override
 					protected void onSelect( int index ) {
