@@ -218,6 +218,12 @@ public class QuestLog {
 			for (int i = 0; i < level.length(); i++) {
 				if (level.distance( entrance, i ) != radius) continue;
 				if (!level.passable[i]) continue;
+				int terrain = level.map[i];
+				if (terrain == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.DOOR
+						|| terrain == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.SECRET_DOOR
+						|| terrain == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.LOCKED_DOOR
+						|| terrain == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.ENTRANCE
+						|| terrain == com.shatteredpixel.shatteredpixeldungeon.levels.Terrain.EXIT) continue;
 				if (level.findMob( i ) != null) continue;
 				portal.pos = i;
 				level.mobs.add( portal );

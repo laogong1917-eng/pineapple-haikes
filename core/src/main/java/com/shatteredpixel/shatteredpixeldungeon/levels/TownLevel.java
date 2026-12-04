@@ -64,23 +64,43 @@ public class TownLevel extends Level {
 
 	@Override
 	protected void createMobs() {
+		//fixed anchors, but snapped to a nearby walkable cell in case the layout shifts
 		Shopkeeper shop = new Shopkeeper();
-		shop.pos = (H / 2) * W + W / 2 + 4;
-		if (Actor.findChar( shop.pos ) == null && map[shop.pos] != Terrain.WALL) {
-			mobs.add( shop );
-		}
+		shop.pos = freeCellNear( (H / 2) * W + W / 2 + 4 );
+		mobs.add( shop );
 
 		RpgQuestBoard board = new RpgQuestBoard();
-		board.pos = (H / 2) * W + W / 2 - 4;
-		if (Actor.findChar( board.pos ) == null && map[board.pos] != Terrain.WALL) {
-			mobs.add( board );
-		}
+		board.pos = freeCellNear( (H / 2) * W + W / 2 - 4 );
+		mobs.add( board );
 
 		TownPortal portal = new TownPortal();
-		portal.pos = 2 * W + W / 2;
-		if (Actor.findChar( portal.pos ) == null && map[portal.pos] != Terrain.WALL) {
-			mobs.add( portal );
+		portal.pos = freeCellNear( 4 * W + W / 2 );
+		mobs.add( portal );
+
+
+
+	}
+
+	private boolean walkable( int cell ) {
+		return cell >= 0 && cell < length()
+				&& map[cell] != Terrain.WALL
+				&& map[cell] != Terrain.DOOR
+				&& map[cell] != Terrain.SECRET_DOOR
+				&& map[cell] != Terrain.LOCKED_DOOR
+				&& passable[cell]
+				&& cell != arrivalCell
+				&& findMob( cell ) == null;
+	}
+
+	private int freeCellNear( int desired ) {
+		if (walkable( desired )) return desired;
+		for (int radius = 1; radius <= 5; radius++) {
+			for (int i = 0; i < length(); i++) {
+				if (distance( desired, i ) != radius) continue;
+				if (walkable( i )) return i;
+			}
 		}
+		return desired;
 	}
 
 	@Override
