@@ -472,8 +472,6 @@ public class GameScene extends PixelScene {
 		StatusPane.buffBarRowMaxWidths = buffBarRowLimits;
 		StatusPane.buffBarRowAdjusts = buffBarRowAdjusts;
 		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : screentop, uiCamera.width - insets.left - insets.right, 0 );
-		addRpgVignette();
-
 		add(status);
 
 		if (uiSize < 2 && largeInsetTop != 0) {
@@ -828,15 +826,6 @@ public class GameScene extends PixelScene {
 				}
 			}
 		} );
-	}
-
-	private void addRpgVignette() {
-		com.watabou.noosa.Image vig = new com.watabou.noosa.Image( "effects/vignette.png" );
-		vig.camera = PixelScene.uiCamera;
-		vig.width = PixelScene.uiCamera.width;
-		vig.height = PixelScene.uiCamera.height;
-		vig.alpha( 0.62f );
-		add( vig );
 	}
 
 	public void destroy() {
