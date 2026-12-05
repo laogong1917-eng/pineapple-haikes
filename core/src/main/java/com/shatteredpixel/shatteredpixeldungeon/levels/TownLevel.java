@@ -119,6 +119,11 @@ public class TownLevel extends Level {
 	}
 
 	@Override
+	public void playLevelMusic() {
+		com.watabou.noosa.audio.Music.INSTANCE.play( Assets.Music.CAMP_AMBIENT, true );
+	}
+
+	@Override
 	protected void createItems() {
 	}
 
@@ -127,7 +132,6 @@ public class TownLevel extends Level {
 	@Override
 	public void create() {
 		super.create();
-		com.watabou.noosa.audio.Music.INSTANCE.play( Assets.Music.CAMP_AMBIENT, true );
 		createdAt = System.currentTimeMillis();
 	}
 

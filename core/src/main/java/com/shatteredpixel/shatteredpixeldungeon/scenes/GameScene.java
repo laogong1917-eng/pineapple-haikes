@@ -283,6 +283,8 @@ public class GameScene extends PixelScene {
 		levelVisuals = Dungeon.level.addVisuals();
 		add(levelVisuals);
 
+		addRpgLighting();
+
 		floorEmitters = new Group();
 		add(floorEmitters);
 
@@ -469,6 +471,8 @@ public class GameScene extends PixelScene {
 		StatusPane.buffBarRowMaxWidths = buffBarRowLimits;
 		StatusPane.buffBarRowAdjusts = buffBarRowAdjusts;
 		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : screentop, uiCamera.width - insets.left - insets.right, 0 );
+		addRpgVignette();
+
 		add(status);
 
 		if (uiSize < 2 && largeInsetTop != 0) {
@@ -779,6 +783,61 @@ public class GameScene extends PixelScene {
 
 	}
 	
+	private final ArrayList<com.watabou.noosa.Image> rpgGlows = new ArrayList<>();
+	private float glowTime = 0;
+
+	private void addRpgLighting() {
+		Group rpgGlow = new Group();
+		add( rpgGlow );
+
+		int w = Dungeon.level.width();
+		int size = w * Dungeon.level.height();
+		ArrayList<Integer> spots = new ArrayList<>();
+		for (int i = 0; i < size; i++) {
+			//light sources sit on walkable cells that hug a wall
+			if (!Dungeon.level.passable[i]) continue;
+			boolean nearWall = false;
+			int[] d = {i - 1, i + 1, i - w, i + w};
+			for (int c : d) {
+				if (c >= 0 && c < size && Dungeon.level.map[c] == Terrain.WALL) nearWall = true;
+			}
+			if (nearWall) spots.add(i);
+		}
+		if (spots.isEmpty()) return;
+
+		int count = Math.min( 7, spots.size() );
+		for (int k = 0; k < count; k++) {
+			int cell = spots.get( com.watabou.utils.Random.Int( spots.size() ) );
+			com.watabou.noosa.Image glow = new com.watabou.noosa.Image( "effects/torch_glow.png" );
+			glow.scale.set( DungeonTilemap.SIZE * 2.4f / 64f );
+			glow.x = (cell % w) * DungeonTilemap.SIZE - glow.width() / 2f;
+			glow.y = (cell / w) * DungeonTilemap.SIZE - glow.height() / 2f;
+			glow.alpha( 0.34f );
+			rpgGlow.add( glow );
+			rpgGlows.add( glow );
+		}
+
+		rpgGlow.add( new Gizmo() {
+			@Override
+			public void update() {
+				glowTime += Game.elapsed;
+				for (int i = 0; i < rpgGlows.size(); i++) {
+					com.watabou.noosa.Image img = rpgGlows.get( i );
+					img.alpha( 0.30f + 0.08f * (float)Math.sin( glowTime * 2.1f + i * 1.7f ) );
+				}
+			}
+		} );
+	}
+
+	private void addRpgVignette() {
+		com.watabou.noosa.Image vig = new com.watabou.noosa.Image( "effects/vignette.png" );
+		vig.camera = PixelScene.uiCamera;
+		vig.width = PixelScene.uiCamera.width;
+		vig.height = PixelScene.uiCamera.height;
+		vig.alpha( 0.62f );
+		add( vig );
+	}
+
 	public void destroy() {
 		
 		//tell the actor thread to finish, then wait for it to complete any actions it may be doing.
