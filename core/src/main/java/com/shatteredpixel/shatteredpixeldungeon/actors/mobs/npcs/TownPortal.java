@@ -83,13 +83,15 @@ public class TownPortal extends NPC {
 	public static void travel() {
 		Level.beforeTransition();
 		if (Dungeon.branch == 0) {
+			com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.setReturnDepth( Dungeon.depth );
 			InterlevelScene.curTransition = new LevelTransition( Dungeon.level, Dungeon.hero.pos,
 					LevelTransition.Type.BRANCH_ENTRANCE, 1, 2,
 					LevelTransition.Type.BRANCH_ENTRANCE );
 			InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
 		} else {
 			InterlevelScene.curTransition = new LevelTransition( Dungeon.level, Dungeon.hero.pos,
-					LevelTransition.Type.BRANCH_EXIT, 1, 0,
+					LevelTransition.Type.BRANCH_EXIT,
+					com.shatteredpixel.shatteredpixeldungeon.rpg.QuestLog.getReturnDepth(), 0,
 					LevelTransition.Type.BRANCH_EXIT );
 			InterlevelScene.mode = InterlevelScene.Mode.ASCEND;
 		}

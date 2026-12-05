@@ -102,6 +102,12 @@ public class RpgSelfTest {
 		check( "boss reward paid", Dungeon.gold > goldBeforeBoss, goldBeforeBoss + " -> " + Dungeon.gold );
 		check( "chapter 2 unlocked", QuestLog.chapterUnlocked( 2 ), null );
 
+		//camp travel helpers
+		check( "camp badge granted", Dungeon.hero.belongings.getItem( CampBadge.class ) != null, null );
+		QuestLog.setReturnDepth( 7 );
+		check( "return depth remembered", QuestLog.getReturnDepth() == 7, "" + QuestLog.getReturnDepth() );
+		QuestLog.setReturnDepth( 1 );
+
 		//camp services
 		Dungeon.gold = 500;
 		Dungeon.hero.HP = 1;

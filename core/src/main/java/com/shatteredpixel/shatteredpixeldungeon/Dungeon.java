@@ -287,6 +287,7 @@ public class Dungeon {
 		GamesInProgress.selectedClass.initHero( hero );
 
 		com.shatteredpixel.shatteredpixeldungeon.rpg.MetaProfile.applyTo( hero );
+		new com.shatteredpixel.shatteredpixeldungeon.rpg.CampBadge().collect();
 	}
 
 	public static boolean isChallenged( int mask ) {

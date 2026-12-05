@@ -345,6 +345,7 @@ public class QuestLog {
 	}
 
 	private static int lastDepth = -1;
+	private static int returnDepth = 1;
 	private static boolean introShown = false;
 	private static boolean chapterTwoShown = false;
 
@@ -466,9 +467,18 @@ public class QuestLog {
 
 	//---- persistence ----
 
+	public static void setReturnDepth( int depth ) {
+		returnDepth = Math.max( 1, depth );
+	}
+
+	public static int getReturnDepth() {
+		return Math.max( 1, returnDepth );
+	}
+
 	public static void storeInBundle( Bundle bundle ) {
 		init();
 		bundle.put( "ch1_intro", introShown );
+		bundle.put( "rpg_return_depth", returnDepth );
 		bundle.put( "ch2_intro", chapterTwoShown );
 		for (Quest q : quests) {
 			q.storeInBundle( bundle );
@@ -478,6 +488,7 @@ public class QuestLog {
 	public static void restoreFromBundle( Bundle bundle ) {
 		init();
 		if (bundle.contains( "ch1_intro" )) introShown = bundle.getBoolean( "ch1_intro" );
+		if (bundle.contains( "rpg_return_depth" )) returnDepth = Math.max( 1, bundle.getInt( "rpg_return_depth" ) );
 		if (bundle.contains( "ch2_intro" )) chapterTwoShown = bundle.getBoolean( "ch2_intro" );
 		for (Quest q : quests) {
 			q.restoreFromBundle( bundle );
