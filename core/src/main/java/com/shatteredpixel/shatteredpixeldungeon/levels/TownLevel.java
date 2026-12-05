@@ -120,6 +120,7 @@ public class TownLevel extends Level {
 
 	@Override
 	public void playLevelMusic() {
+		if (com.shatteredpixel.shatteredpixeldungeon.rpg.RpgMusic.townBgm()) return;
 		com.watabou.noosa.audio.Music.INSTANCE.play( Assets.Music.CAMP_AMBIENT, true );
 	}
 

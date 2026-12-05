@@ -226,6 +226,7 @@ public class GameScene extends PixelScene {
 		}
 
 		Dungeon.level.playLevelMusic();
+		com.shatteredpixel.shatteredpixeldungeon.rpg.RpgMusic.dungeonBgm( Dungeon.level );
 
 		SPDSettings.lastClass(Dungeon.hero.heroClass.ordinal());
 		
