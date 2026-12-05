@@ -39,20 +39,20 @@ public class Assets {
 		public static final String WALL_BLOCKING        = "environment/wall_blocking.png";
 		public static final String OCCLUSION_SHADOWS    = "environment/occlusion_shadows.png";
 
-		public static final String TILES_SEWERS = "environment/tiles_sewers.png";
-		public static final String TILES_PRISON = "environment/tiles_prison.png";
-		public static final String TILES_CAVES  = "environment/tiles_caves.png";
-		public static final String TILES_CITY   = "environment/tiles_city.png";
-		public static final String TILES_HALLS  = "environment/tiles_halls.png";
+		public static final String TILES_SEWERS = "environment/dark/tiles_sewers.png";
+		public static final String TILES_PRISON = "environment/dark/tiles_prison.png";
+		public static final String TILES_CAVES  = "environment/dark/tiles_caves.png";
+		public static final String TILES_CITY   = "environment/dark/tiles_city.png";
+		public static final String TILES_HALLS  = "environment/dark/tiles_halls.png";
 
-		public static final String TILES_CAVES_CRYSTAL  = "environment/tiles_caves_crystal.png";
-		public static final String TILES_CAVES_GNOLL    = "environment/tiles_caves_gnoll.png";
+		public static final String TILES_CAVES_CRYSTAL  = "environment/dark/tiles_caves_crystal.png";
+		public static final String TILES_CAVES_GNOLL    = "environment/dark/tiles_caves_gnoll.png";
 
-		public static final String WATER_SEWERS = "environment/water0.png";
-		public static final String WATER_PRISON = "environment/water1.png";
-		public static final String WATER_CAVES  = "environment/water2.png";
-		public static final String WATER_CITY   = "environment/water3.png";
-		public static final String WATER_HALLS  = "environment/water4.png";
+		public static final String WATER_SEWERS = "environment/dark/water0.png";
+		public static final String WATER_PRISON = "environment/dark/water1.png";
+		public static final String WATER_CAVES  = "environment/dark/water2.png";
+		public static final String WATER_CITY   = "environment/dark/water3.png";
+		public static final String WATER_HALLS  = "environment/dark/water4.png";
 
 		public static final String CARPET           = "environment/custom_tiles/carpet.png";
 		public static final String RAT_KING_ROOM    = "environment/custom_tiles/rat_king_room.png";
