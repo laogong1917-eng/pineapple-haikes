@@ -72,11 +72,14 @@ public class QuestLog {
 				quests.add( collectQuest( r, c, baseDepth ) );
 			}
 
-			//one reach or second collection quest
-			if (r.nextBoolean()) {
+			//one reach, treasure or survival quest
+			int third = r.nextInt( 3 );
+			if (third == 0) {
 				quests.add( reachQuest( r, c, baseDepth ) );
+			} else if (third == 1) {
+				quests.add( treasureQuest( r, c, baseDepth ) );
 			} else {
-				quests.add( collectQuest( r, c, baseDepth ) );
+				quests.add( surviveQuest( r, c, baseDepth ) );
 			}
 
 			//chapter boss
@@ -89,6 +92,7 @@ public class QuestLog {
 		for (Quest q : quests) {
 			if (chapterOf( q ) == 1) q.state = Quest.State.ACTIVE;
 		}
+		assignTiers( r );
 	}
 
 	private static Quest killQuest( Random r, int chapter, int baseDepth ) {
@@ -127,6 +131,87 @@ public class QuestLog {
 					"收集 " + count + " 份干粮交给营地。",
 					Quest.Type.COLLECT, "Pasty", count, 110 + 40 * (chapter-1) );
 		}
+	}
+
+	private static Quest treasureQuest( Random r, int chapter, int baseDepth ) {
+		String[] items = {"ScrollOfUpgrade", "StoneOfEnchantment", "PotionOfStrength"};
+		String[] names = {"升级卷轴", "附魔石", "力量药水"};
+		int idx = r.nextInt( items.length );
+		int count = 1;
+		return new Quest( "c" + chapter + "_q3", "寻宝：" + names[idx],
+				"找到 " + count + " 个" + names[idx] + "，带回营地。",
+				Quest.Type.COLLECT, items[idx], count, 180 + 60 * (chapter-1) );
+	}
+
+	private static Quest surviveQuest( Random r, int chapter, int baseDepth ) {
+		int turns = 60 + r.nextInt( 61 ) + (chapter-1) * 30;
+		return new Quest( "c" + chapter + "_q3", "活下去",
+				"在地牢里撑过 " + turns + " 个回合。",
+				Quest.Type.SURVIVE, "turns", turns, 120 + 50 * (chapter-1) );
+	}
+
+	private static void assignTiers( Random r ) {
+		for (Quest q : quests) {
+			if (isBossQuest( q )) {
+				q.tier = 3;
+				continue;
+			}
+			int roll = r.nextInt( 100 );
+			if (roll < 15) {
+				q.tier = 3;
+				q.rare = true;
+			} else if (roll < 45) {
+				q.tier = 2;
+			} else {
+				q.tier = 1;
+			}
+			//tier only changes the payout, quests still roll their own counts
+			if (q.rare) {
+				q.rewardGold = q.rewardGold * 2;
+			} else if (q.tier == 2) {
+				q.rewardGold = (int)(q.rewardGold * 1.3f);
+			}
+		}
+	}
+
+	public static int rerollCost( int chapter ) {
+		return 50 + 40 * (chapter - 1);
+	}
+
+	//replace the non-boss quests of one chapter with a fresh roll
+	public static boolean rerollChapter( Hero hero, int chapter ) {
+		if (hero == null) return false;
+		int cost = rerollCost( chapter );
+		if (Dungeon.gold < cost) return false;
+		Dungeon.gold -= cost;
+
+		Random r = new Random( Dungeon.seed + System.currentTimeMillis() );
+
+		quests.removeIf( q -> chapterOf( q ) == chapter && !isBossQuest( q ) && q.state != Quest.State.CLAIMED );
+
+		int baseDepth = (chapter-1) * 5;
+		quests.add( killQuest( r, chapter, baseDepth ) );
+		if (r.nextBoolean()) {
+			quests.add( huntQuest( r, chapter, baseDepth ) );
+		} else {
+			quests.add( collectQuest( r, chapter, baseDepth ) );
+		}
+		int third = r.nextInt( 3 );
+		if (third == 0) {
+			quests.add( reachQuest( r, chapter, baseDepth ) );
+		} else if (third == 1) {
+			quests.add( treasureQuest( r, chapter, baseDepth ) );
+		} else {
+			quests.add( surviveQuest( r, chapter, baseDepth ) );
+		}
+
+		for (Quest q : quests) {
+			if (chapterOf( q ) == chapter && !isBossQuest( q )) q.state = Quest.State.ACTIVE;
+		}
+
+		assignTiers( r );
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( chapterName( chapter ) + "的任务已刷新（-" + cost + " 金币）。" );
+		return true;
 	}
 
 	private static Quest reachQuest( Random r, int chapter, int baseDepth ) {
@@ -184,6 +269,18 @@ public class QuestLog {
 		return false;
 	}
 
+	//rewards are paid the moment a quest is completed
+	public static void payReward( Quest q ) {
+		if (q == null) return;
+		Dungeon.gold += q.rewardGold;
+		com.shatteredpixel.shatteredpixeldungeon.Statistics.goldCollected += q.rewardGold;
+		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i(
+				"任务完成：" + q.title + "，获得 " + q.rewardGold + " 金币" );
+		if (isBossQuest( q )) {
+			unlockChapter( chapterOf( q ) + 1 );
+		}
+	}
+
 	public static boolean accept( String id ) {
 		Quest q = byId( id );
 		if (q == null || q.state != Quest.State.LOCKED) return false;
@@ -191,19 +288,11 @@ public class QuestLog {
 		return true;
 	}
 
+	//rewards are already paid on completion, this just marks the quest as acknowledged
 	public static boolean claim( Hero hero, String id ) {
 		Quest q = byId( id );
 		if (q == null || q.state != Quest.State.DONE) return false;
-
 		q.state = Quest.State.CLAIMED;
-
-		Dungeon.gold += q.rewardGold;
-		com.shatteredpixel.shatteredpixeldungeon.Statistics.goldCollected += q.rewardGold;
-		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "任务奖励：" + q.rewardGold + " 金币" );
-
-		if (isBossQuest( q )) {
-			unlockChapter( chapterOf( q ) + 1 );
-		}
 		return true;
 	}
 
@@ -262,6 +351,11 @@ public class QuestLog {
 	//called once per hero turn, detects floor changes
 	public static void onAct( Hero hero ) {
 		if (hero == null) return;
+		for (Quest q : quests()) {
+			if (q.type == Quest.Type.SURVIVE && q.state == Quest.State.ACTIVE) {
+				q.addProgress( 1 );
+			}
+		}
 		if (Dungeon.depth != lastDepth) {
 			lastDepth = Dungeon.depth;
 			onNewFloor( hero );

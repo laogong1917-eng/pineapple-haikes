@@ -29,7 +29,8 @@ public class Quest {
 	public enum Type {
 		KILL,     //target = mob simple name, or "*" for any
 		COLLECT,  //target = item simple name (Gold counts by quantity)
-		REACH     //target = depth
+		REACH,    //target = depth
+		SURVIVE   //target = turns to survive
 	}
 
 	public enum State {
@@ -42,10 +43,14 @@ public class Quest {
 	public final Type type;
 	public final String target;
 	public final int count;
-	public final int rewardGold;
+	public int rewardGold;
 
 	public int progress = 0;
 	public State state = State.LOCKED;
+
+	//1-3 stars, 3 = rare/hard quest with a much bigger payout
+	public int tier = 1;
+	public boolean rare = false;
 
 	public Quest( String id, String title, String desc, Type type, String target, int count, int rewardGold ) {
 		this.id = id;
@@ -57,6 +62,12 @@ public class Quest {
 		this.rewardGold = rewardGold;
 	}
 
+	public String stars() {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < 3; i++) sb.append( i < tier ? "★" : "☆" );
+		return sb.toString();
+	}
+
 	public boolean isComplete() {
 		return progress >= count;
 	}
@@ -66,6 +77,7 @@ public class Quest {
 		progress = Math.min( count, progress + amount );
 		if (isComplete()) {
 			state = State.DONE;
+			QuestLog.payReward( this );
 		}
 	}
 

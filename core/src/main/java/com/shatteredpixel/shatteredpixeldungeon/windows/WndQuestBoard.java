@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.ColorBlock;
 
 //quest board: shows every unlocked chapter, each with its randomised quests
@@ -69,7 +70,23 @@ public class WndQuestBoard extends Window {
 			for (Quest q : QuestLog.chapter( c )) {
 				y = addQuest( q, y );
 			}
-			y += 4;
+
+			final int chapter = c;
+			RedButton reroll = new RedButton( "刷新本章任务（" + QuestLog.rerollCost( c ) + " 金币）" ) {
+				@Override
+				protected void onClick() {
+					super.onClick();
+					if (QuestLog.rerollChapter( Dungeon.hero, chapter )) {
+						hide();
+						GameScene.show( new WndQuestBoard() );
+					} else {
+						GLog.w( "金币不够，刷新不了。" );
+					}
+				}
+			};
+			reroll.setRect( 4, y, WIDTH - 8, 16 );
+			add( reroll );
+			y = (int)(reroll.bottom() + 4);
 		}
 
 		RenderedTextBlock meta = PixelScene.renderTextBlock(
@@ -86,8 +103,8 @@ public class WndQuestBoard extends Window {
 	}
 
 	private int addQuest( final Quest q, int y ) {
-		RenderedTextBlock name = PixelScene.renderTextBlock( q.title, 7 );
-		name.hardlight( RpgStyle.TEXT );
+		RenderedTextBlock name = PixelScene.renderTextBlock( q.title + "  " + q.stars(), 7 );
+		name.hardlight( q.rare ? RpgStyle.TITLE : RpgStyle.TEXT );
 		name.setPos( 4, y );
 		add( name );
 		y = (int)(name.bottom() + GAP);
@@ -108,18 +125,12 @@ public class WndQuestBoard extends Window {
 		}
 
 		if (q.state == Quest.State.DONE) {
-			RedButton claim = new RedButton( "领取奖励（" + q.rewardGold + " 金币）" ) {
-				@Override
-				protected void onClick() {
-					super.onClick();
-					QuestLog.claim( Dungeon.hero, q.id );
-					hide();
-					GameScene.show( new WndQuestBoard() );
-				}
-			};
-			claim.setRect( 4, y, WIDTH - 8, 16 );
-			add( claim );
-			y = (int)(claim.bottom() + GAP);
+			RenderedTextBlock paid = PixelScene.renderTextBlock( "已完成 · 奖励 " + q.rewardGold + " 金币已发放", 6 );
+			paid.maxWidth( WIDTH - 8 );
+			paid.setPos( 4, y );
+			paid.hardlight( RpgStyle.GOOD );
+			add( paid );
+			y = (int)(paid.bottom() + GAP);
 		} else if (q.state == Quest.State.CLAIMED) {
 			RenderedTextBlock done = PixelScene.renderTextBlock( "已完成", 6 );
 			done.setPos( 4, y );

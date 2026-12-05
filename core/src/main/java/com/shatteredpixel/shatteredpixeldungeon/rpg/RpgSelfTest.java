@@ -88,19 +88,18 @@ public class RpgSelfTest {
 		check( "meta kills increment", MetaProfile.kills == killsBefore + 1,
 				killsBefore + " -> " + MetaProfile.kills );
 
+		int goldBefore = Dungeon.gold;
 		q1.addProgress( q1.count );
 		check( "quest completes", q1.state == Quest.State.DONE, q1.progress + "/" + q1.count );
-
-		int goldBefore = Dungeon.gold;
-		check( "claim quest", QuestLog.claim( Dungeon.hero, "c1_q1" ), null );
-		check( "reward paid", Dungeon.gold > goldBefore, goldBefore + " -> " + Dungeon.gold );
+		check( "reward paid on completion", Dungeon.gold > goldBefore, goldBefore + " -> " + Dungeon.gold );
 
 		Quest boss = QuestLog.byId( "c1_boss" );
 		check( "chapter boss active", boss != null && boss.state == Quest.State.ACTIVE,
 				boss == null ? "null" : boss.state.name() );
+		int goldBeforeBoss = Dungeon.gold;
 		boss.addProgress( 1 );
 		check( "boss quest done", boss.state == Quest.State.DONE, boss.state.name() );
-		QuestLog.claim( Dungeon.hero, "c1_boss" );
+		check( "boss reward paid", Dungeon.gold > goldBeforeBoss, goldBeforeBoss + " -> " + Dungeon.gold );
 		check( "chapter 2 unlocked", QuestLog.chapterUnlocked( 2 ), null );
 
 		//camp services
