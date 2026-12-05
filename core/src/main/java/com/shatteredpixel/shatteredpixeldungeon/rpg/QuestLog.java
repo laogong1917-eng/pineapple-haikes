@@ -346,12 +346,20 @@ public class QuestLog {
 
 	private static int lastDepth = -1;
 	private static int returnDepth = 1;
+
+	//camp badge cooldown, in hero turns
+	public static final int BADGE_COOLDOWN = 250;
+	private static int badgeCooldown = 0;
+
+	//items parked in the camp chest
+	private static final ArrayList<Item> stash = new ArrayList<>();
 	private static boolean introShown = false;
 	private static boolean chapterTwoShown = false;
 
 	//called once per hero turn, detects floor changes
 	public static void onAct( Hero hero ) {
 		if (hero == null) return;
+		if (badgeCooldown > 0) badgeCooldown--;
 		for (Quest q : quests()) {
 			if (q.type == Quest.Type.SURVIVE && q.state == Quest.State.ACTIVE) {
 				q.addProgress( 1 );
@@ -467,6 +475,23 @@ public class QuestLog {
 
 	//---- persistence ----
 
+	public static boolean badgeReady() {
+		return badgeCooldown <= 0;
+	}
+
+	public static int badgeCooldown() {
+		return badgeCooldown;
+	}
+
+	public static void useBadge() {
+		badgeCooldown = BADGE_COOLDOWN;
+	}
+
+	public static ArrayList<Item> stash() {
+		init();
+		return stash;
+	}
+
 	public static void setReturnDepth( int depth ) {
 		returnDepth = Math.max( 1, depth );
 	}
@@ -479,6 +504,8 @@ public class QuestLog {
 		init();
 		bundle.put( "ch1_intro", introShown );
 		bundle.put( "rpg_return_depth", returnDepth );
+		bundle.put( "rpg_badge_cd", badgeCooldown );
+		bundle.put( "rpg_stash", stash );
 		bundle.put( "ch2_intro", chapterTwoShown );
 		for (Quest q : quests) {
 			q.storeInBundle( bundle );
@@ -489,6 +516,13 @@ public class QuestLog {
 		init();
 		if (bundle.contains( "ch1_intro" )) introShown = bundle.getBoolean( "ch1_intro" );
 		if (bundle.contains( "rpg_return_depth" )) returnDepth = Math.max( 1, bundle.getInt( "rpg_return_depth" ) );
+		if (bundle.contains( "rpg_badge_cd" )) badgeCooldown = bundle.getInt( "rpg_badge_cd" );
+		stash.clear();
+		if (bundle.contains( "rpg_stash" )) {
+			for (Object o : bundle.getCollection( "rpg_stash" )) {
+				if (o instanceof Item) stash.add( (Item) o );
+			}
+		}
 		if (bundle.contains( "ch2_intro" )) chapterTwoShown = bundle.getBoolean( "ch2_intro" );
 		for (Quest q : quests) {
 			q.restoreFromBundle( bundle );

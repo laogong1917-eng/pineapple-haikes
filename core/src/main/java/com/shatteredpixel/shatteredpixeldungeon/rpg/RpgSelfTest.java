@@ -35,7 +35,7 @@ public class RpgSelfTest {
 						stage = 2;
 						check( "town level loaded", Dungeon.level instanceof TownLevel,
 								Dungeon.level.getClass().getSimpleName() );
-						boolean shop = false, board = false, portal = false, inn = false, smith = false, gambler = false;
+						boolean shop = false, board = false, portal = false, inn = false, smith = false, gambler = false, chest = false;
 						for (com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob m : Dungeon.level.mobs) {
 							if (m instanceof Shopkeeper) shop = true;
 							if (m instanceof RpgQuestBoard) board = true;
@@ -43,6 +43,7 @@ public class RpgSelfTest {
 							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampInnkeeper) inn = true;
 							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith) smith = true;
 							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampGambler) gambler = true;
+							if (m instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampChest) chest = true;
 						}
 						check( "town has shopkeeper", shop, null );
 						check( "town has quest board", board, null );
@@ -50,6 +51,7 @@ public class RpgSelfTest {
 						check( "town has innkeeper", inn, null );
 						check( "town has blacksmith", smith, null );
 						check( "town has gambler", gambler, null );
+						check( "town has storage chest", chest, null );
 						TownPortal.travel();
 					}
 					break;
@@ -107,6 +109,11 @@ public class RpgSelfTest {
 		QuestLog.setReturnDepth( 7 );
 		check( "return depth remembered", QuestLog.getReturnDepth() == 7, "" + QuestLog.getReturnDepth() );
 		QuestLog.setReturnDepth( 1 );
+
+		QuestLog.useBadge();
+		check( "badge cooldown starts", !QuestLog.badgeReady(), "cd=" + QuestLog.badgeCooldown() );
+		QuestLog.stash().add( new com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty() );
+		check( "stash accepts items", QuestLog.stash().size() > 0, "" + QuestLog.stash().size() );
 
 		//camp services
 		Dungeon.gold = 500;

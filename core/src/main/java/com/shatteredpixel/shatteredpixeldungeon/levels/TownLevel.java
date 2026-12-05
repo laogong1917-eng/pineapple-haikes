@@ -92,6 +92,11 @@ public class TownLevel extends Level {
 		gambler.pos = freeCellNear( 7 * W + W / 2 - 4 );
 		mobs.add( gambler );
 
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampChest chest =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampChest();
+		chest.pos = freeCellNear( 3 * W + W / 2 + 4 );
+		mobs.add( chest );
+
 
 
 	}

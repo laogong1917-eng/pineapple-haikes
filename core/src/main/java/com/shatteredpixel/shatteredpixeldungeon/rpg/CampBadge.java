@@ -26,7 +26,7 @@ public class CampBadge extends Item {
 
 	@Override
 	public String desc() {
-		return "刻着营地印记的铜牌。捏碎它，就能回到营地喘口气。";
+		return "刻着营地印记的铜牌。捏碎它，就能回到营地喘口气（冷却 " + QuestLog.BADGE_COOLDOWN + " 回合）。";
 	}
 
 	@Override
@@ -46,6 +46,11 @@ public class CampBadge extends Item {
 				GLog.w( "你已经在营地里了。" );
 				return;
 			}
+			if (!QuestLog.badgeReady()) {
+				GLog.w( "徽章还在冷却，需再等 " + QuestLog.badgeCooldown() + " 回合。" );
+				return;
+			}
+			QuestLog.useBadge();
 			QuestLog.setReturnDepth( Dungeon.depth );
 			GLog.i( "徽章发烫，四周的景象开始模糊……" );
 			TownPortal.travel();
