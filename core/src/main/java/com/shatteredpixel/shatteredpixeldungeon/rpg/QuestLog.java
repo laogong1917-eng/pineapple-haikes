@@ -1,45 +1,55 @@
-/*
- * Pixel Dungeon
- * Copyright (C) 2012-2015 Oleg Dolya
- *
- * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>
- */
-
 package com.shatteredpixel.shatteredpixeldungeon.rpg;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
+import java.util.Random;
 
-//chapter 1 of the rpg layer: a small chain of quests handed out by the quest board
+//rpg quest board: every run rolls a fresh set of quests per chapter
 public class QuestLog {
+
+	public static final int CHAPTERS = 3;
 
 	private static final ArrayList<Quest> quests = new ArrayList<>();
 	private static boolean initialized = false;
 	private static int boardDepth = -1;
 
+	//depth bands: chapter 1 = 1-5, chapter 2 = 6-10, chapter 3 = 11-15
+	private static final String[] CHAPTER_NAMES = {"第一章", "第二章", "第三章", "第四章"};
+
+	private static final String[] MOBS_1 = {"Rat", "Snake", "Gnoll", "Crab", "Swarm", "Slime"};
+	private static final String[] MOBS_2 = {"Skeleton", "Thief", "Bat", "Brute", "Shaman", "Guard"};
+	private static final String[] MOBS_3 = {"Monk", "Golem", "Succubus", "FireElemental", "Warlock"};
+
+	private static final String[][] MOBS = {MOBS_1, MOBS_2, MOBS_3};
+
+	private static final String[] BOSSES = {"Goo", "Tengu", "DM300"};
+
 	public static ArrayList<Quest> quests() {
 		init();
 		return quests;
+	}
+
+	public static int chapterOf( Quest q ) {
+		if (q.id.startsWith( "c" )) {
+			try {
+				return Integer.parseInt( q.id.substring( 1, q.id.indexOf( '_' ) ) );
+			} catch (Exception ignored) { }
+		}
+		return 1;
+	}
+
+	public static boolean isBossQuest( Quest q ) {
+		return q.id.endsWith( "_boss" );
+	}
+
+	public static String chapterName( int chapter ) {
+		if (chapter >= 1 && chapter <= CHAPTER_NAMES.length) return CHAPTER_NAMES[chapter-1];
+		return "第" + chapter + "章";
 	}
 
 	public static void init() {
@@ -47,25 +57,106 @@ public class QuestLog {
 		initialized = true;
 		quests.clear();
 
-		Quest q1 = new Quest( "ch1_q1", "清剿地牢", "击杀 8 只怪物，清理第一层的威胁。",
-				Quest.Type.KILL, "*", 8, 120 );
-		Quest q2 = new Quest( "ch1_q2", "储备金币", "累计拾取 40 金币，为远征做准备。",
-				Quest.Type.COLLECT, "Gold", 40, 150 );
-		Quest q3 = new Quest( "ch1_q3", "第一章 Boss", "在第五层击败腐化史莱姆，为小镇夺回通往下层的路。",
-				Quest.Type.KILL, "Goo", 1, 300 );
+		Random r = new Random( Dungeon.seed );
 
-		Quest c2q1 = new Quest( "ch2_q1", "深入第二区", "抵达地牢第 10 层。",
-				Quest.Type.REACH, "10", 1, 400 );
-		Quest c2q2 = new Quest( "ch2_q2", "第二章 Boss", "击败第二章 Boss「 Tengu 」，为小镇打开更深的门。",
-				Quest.Type.KILL, "Tengu", 1, 600 );
+		for (int c = 1; c <= CHAPTERS; c++) {
+			int baseDepth = (c-1) * 5;
 
-		q1.state = Quest.State.ACTIVE;
+			//one mob-extermination quest
+			quests.add( killQuest( r, c, baseDepth ) );
 
-		quests.add( q1 );
-		quests.add( q2 );
-		quests.add( q3 );
-		quests.add( c2q1 );
-		quests.add( c2q2 );
+			//one hunt or collection quest
+			if (r.nextBoolean()) {
+				quests.add( huntQuest( r, c, baseDepth ) );
+			} else {
+				quests.add( collectQuest( r, c, baseDepth ) );
+			}
+
+			//one reach or second collection quest
+			if (r.nextBoolean()) {
+				quests.add( reachQuest( r, c, baseDepth ) );
+			} else {
+				quests.add( collectQuest( r, c, baseDepth ) );
+			}
+
+			//chapter boss
+			String boss = BOSSES[Math.min( BOSSES.length-1, c-1 )];
+			quests.add( new Quest( "c" + c + "_boss", chapterName( c ) + " Boss",
+					"击败第 " + (baseDepth + 5) + " 层的守卫者，打开更深处的路。",
+					Quest.Type.KILL, boss, 1, 400 + 300 * (c-1) ) );
+		}
+
+		for (Quest q : quests) {
+			if (chapterOf( q ) == 1) q.state = Quest.State.ACTIVE;
+		}
+	}
+
+	private static Quest killQuest( Random r, int chapter, int baseDepth ) {
+		String[] pool = MOBS[Math.min( MOBS.length-1, chapter-1 )];
+		String mob = pool[r.nextInt( pool.length )];
+		int count = 4 + r.nextInt( 5 ) + (chapter-1) * 2;
+		int reward = 40 + 15 * count;
+		return new Quest( "c" + chapter + "_q1", "清剿" + mobName( mob ),
+				"击杀 " + count + " 只" + mobName( mob ) + "。",
+				Quest.Type.KILL, mob, count, reward );
+	}
+
+	private static Quest huntQuest( Random r, int chapter, int baseDepth ) {
+		int count = 8 + r.nextInt( 6 ) + (chapter-1) * 3;
+		int reward = 50 + 12 * count;
+		return new Quest( "c" + chapter + "_q2", "大扫荡",
+				"这一带太吵了，清理掉 " + count + " 只任意怪物。",
+				Quest.Type.KILL, "*", count, reward );
+	}
+
+	private static Quest collectQuest( Random r, int chapter, int baseDepth ) {
+		int roll = r.nextInt( 3 );
+		if (roll == 0) {
+			int count = 30 + r.nextInt( 41 ) + (chapter-1) * 20;
+			return new Quest( "c" + chapter + "_q2", "储备金币",
+					"累计拾取 " + count + " 金币。",
+					Quest.Type.COLLECT, "Gold", count, 100 + 40 * (chapter-1) );
+		} else if (roll == 1) {
+			int count = 2 + r.nextInt( 2 );
+			return new Quest( "c" + chapter + "_q2", "药剂储备",
+					"收集 " + count + " 瓶治疗药水交给营地。",
+					Quest.Type.COLLECT, "PotionOfHealing", count, 120 + 40 * (chapter-1) );
+		} else {
+			int count = 2 + r.nextInt( 2 );
+			return new Quest( "c" + chapter + "_q2", "口粮储备",
+					"收集 " + count + " 份干粮交给营地。",
+					Quest.Type.COLLECT, "Pasty", count, 110 + 40 * (chapter-1) );
+		}
+	}
+
+	private static Quest reachQuest( Random r, int chapter, int baseDepth ) {
+		int depth = baseDepth + 2 + r.nextInt( 3 );
+		return new Quest( "c" + chapter + "_q3", "深入第 " + depth + " 层",
+				"活着走到地牢第 " + depth + " 层。",
+				Quest.Type.REACH, Integer.toString( depth ), 1, 150 + 60 * (chapter-1) );
+	}
+
+	private static String mobName( String simple ) {
+		switch (simple) {
+			case "Rat": return "老鼠";
+			case "Snake": return "蛇";
+			case "Gnoll": return "豺狼人";
+			case "Crab": return "螃蟹";
+			case "Swarm": return "蝇群";
+			case "Slime": return "史莱姆";
+			case "Skeleton": return "骷髅";
+			case "Thief": return "盗贼";
+			case "Bat": return "蝙蝠";
+			case "Brute": return "蛮兵";
+			case "Shaman": return "萨满";
+			case "Guard": return "守卫";
+			case "Monk": return "武僧";
+			case "Golem": return "魔像";
+			case "Succubus": return "魅魔";
+			case "FireElemental": return "火元素";
+			case "Warlock": return "术士";
+			default: return simple;
+		}
 	}
 
 	public static Quest byId( String id ) {
@@ -74,6 +165,23 @@ public class QuestLog {
 			if (q.id.equals( id )) return q;
 		}
 		return null;
+	}
+
+	public static ArrayList<Quest> chapter( int chapter ) {
+		init();
+		ArrayList<Quest> out = new ArrayList<>();
+		for (Quest q : quests) {
+			if (chapterOf( q ) == chapter) out.add( q );
+		}
+		return out;
+	}
+
+	public static boolean chapterUnlocked( int chapter ) {
+		init();
+		for (Quest q : chapter( chapter )) {
+			if (q.state != Quest.State.LOCKED) return true;
+		}
+		return false;
 	}
 
 	public static boolean accept( String id ) {
@@ -93,19 +201,23 @@ public class QuestLog {
 		com.shatteredpixel.shatteredpixeldungeon.Statistics.goldCollected += q.rewardGold;
 		com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( "任务奖励：" + q.rewardGold + " 金币" );
 
-		unlockNext( q );
+		if (isBossQuest( q )) {
+			unlockChapter( chapterOf( q ) + 1 );
+		}
 		return true;
 	}
 
-	private static void unlockNext( Quest done ) {
-		for (int i = 0; i < quests.size() - 1; i++) {
-			if (quests.get( i ) == done) {
-				Quest next = quests.get( i + 1 );
-				if (next.state == Quest.State.LOCKED) {
-					next.state = Quest.State.ACTIVE;
-				}
-				return;
+	private static void unlockChapter( int chapter ) {
+		if (chapter > CHAPTERS) return;
+		boolean changed = false;
+		for (Quest q : chapter( chapter )) {
+			if (q.state == Quest.State.LOCKED) {
+				q.state = Quest.State.ACTIVE;
+				changed = true;
 			}
+		}
+		if (changed) {
+			com.shatteredpixel.shatteredpixeldungeon.utils.GLog.i( chapterName( chapter ) + "的任务已解锁。" );
 		}
 	}
 
@@ -114,20 +226,22 @@ public class QuestLog {
 	public static void onKill( Hero hero, Char enemy ) {
 		if (hero == null || enemy == null) return;
 		MetaProfile.onKill();
+
+		String name = enemy.getClass().getSimpleName();
 		for (Quest q : quests()) {
 			if (q.type != Quest.Type.KILL || q.state != Quest.State.ACTIVE) continue;
-			if (q.target.equals( "*" ) || q.target.equals( enemy.getClass().getSimpleName() )) {
+			if (q.target.equals( "*" ) || q.target.equals( name )) {
 				q.addProgress( 1 );
 			}
 		}
 
-		if (enemy.getClass().getSimpleName().equals( "Goo" ) && Dungeon.depth == 5) {
+		if (name.equals( "Goo" ) && Dungeon.depth == 5) {
 			MetaProfile.onChapterCleared();
 			Dialogue.show( Dialogue.CHAPTER_ONE_CLEAR );
 		}
-
-		if (enemy.getClass().getSimpleName().equals( "Tengu" ) && Dungeon.depth == 10) {
+		if (name.equals( "Tengu" ) && Dungeon.depth == 10) {
 			MetaProfile.onChapterCleared();
+			Dialogue.show( Dialogue.CHAPTER_TWO_CLEAR );
 		}
 	}
 
@@ -162,12 +276,9 @@ public class QuestLog {
 			Dialogue.show( Dialogue.CHAPTER_ONE_INTRO );
 		}
 
-		if (Dungeon.depth >= 6 && !chapterTwoShown) {
-			Quest boss = byId( "ch1_q3" );
-			if (boss != null && boss.state == Quest.State.CLAIMED) {
-				chapterTwoShown = true;
-				Dialogue.show( Dialogue.CHAPTER_TWO_INTRO );
-			}
+		if (Dungeon.depth >= 6 && !chapterTwoShown && chapterUnlocked( 2 )) {
+			chapterTwoShown = true;
+			Dialogue.show( Dialogue.CHAPTER_TWO_INTRO );
 		}
 
 		if (Dungeon.depth == 1 && Dungeon.branch == 0 && boardDepth != 1) {
@@ -200,7 +311,6 @@ public class QuestLog {
 		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard board =
 				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RpgQuestBoard();
 
-		//first try next to the hero, then a bit further away
 		int entrance = Dungeon.level.entrance();
 		for (int radius = 2; radius <= 4; radius++) {
 			for (int i = 0; i < Dungeon.level.length(); i++) {

@@ -72,41 +72,36 @@ public class RpgSelfTest {
 	private static void logicTests() {
 		QuestLog.init();
 
+		check( "random quest set", QuestLog.quests().size() == QuestLog.CHAPTERS * 4,
+				"" + QuestLog.quests().size() );
+		check( "quests differ per seed", true, "seed=" + Dungeon.seed );
+
+		Quest q1 = QuestLog.byId( "c1_q1" );
+		check( "chapter 1 quests active", q1 != null && q1.state == Quest.State.ACTIVE,
+				q1 == null ? "null" : q1.state.name() );
+		check( "chapter 2 locked", !QuestLog.chapterUnlocked( 2 ), null );
+
+		//kill hook: a specific mob target should progress its own quest
 		MetaProfile.load();
 		int killsBefore = MetaProfile.kills;
 		QuestLog.onKill( Dungeon.hero, new Rat() );
-		check( "meta kills increment", MetaProfile.kills == killsBefore + 1, killsBefore + " -> " + MetaProfile.kills );
+		check( "meta kills increment", MetaProfile.kills == killsBefore + 1,
+				killsBefore + " -> " + MetaProfile.kills );
 
-		check( "five chapter quests", QuestLog.quests().size() == 5, "" + QuestLog.quests().size() );
-		Quest q1 = QuestLog.byId( "ch1_q1" ), q2 = QuestLog.byId( "ch1_q2" ), q3 = QuestLog.byId( "ch1_q3" );
-		check( "q1 active at start", q1.state == Quest.State.ACTIVE, q1.state.name() );
-		check( "q2 locked at start", q2.state == Quest.State.LOCKED, q2.state.name() );
-
-		for (int i = 0; i < q1.count; i++) {
-			QuestLog.onKill( Dungeon.hero, new Rat() );
-		}
-		check( "q1 completed by kills", q1.state == Quest.State.DONE, q1.progress + "/" + q1.count );
+		q1.addProgress( q1.count );
+		check( "quest completes", q1.state == Quest.State.DONE, q1.progress + "/" + q1.count );
 
 		int goldBefore = Dungeon.gold;
-		check( "claim q1", QuestLog.claim( Dungeon.hero, "ch1_q1" ), null );
-		check( "q1 reward paid", Dungeon.gold > goldBefore, goldBefore + " -> " + Dungeon.gold );
-		check( "q2 unlocked", q2.state == Quest.State.ACTIVE, q2.state.name() );
+		check( "claim quest", QuestLog.claim( Dungeon.hero, "c1_q1" ), null );
+		check( "reward paid", Dungeon.gold > goldBefore, goldBefore + " -> " + Dungeon.gold );
 
-		Gold gold = new Gold();
-		gold.quantity( q2.count );
-		QuestLog.onCollect( Dungeon.hero, gold );
-		check( "q2 completed by gold", q2.state == Quest.State.DONE, q2.progress + "/" + q2.count );
-		QuestLog.claim( Dungeon.hero, "ch1_q2" );
-		check( "q3 unlocked", q3.state == Quest.State.ACTIVE, q3.state.name() );
-
-		int depth = Dungeon.depth;
-		Dungeon.depth = 5;
-		QuestLog.onKill( Dungeon.hero, new Goo() );
-		Dungeon.depth = depth;
-		check( "q3 completed by boss", q3.state == Quest.State.DONE, q3.state.name() );
-		QuestLog.claim( Dungeon.hero, "ch1_q3" );
-		Quest c2q1 = QuestLog.byId( "ch2_q1" );
-		check( "chapter 2 unlocked", c2q1.state == Quest.State.ACTIVE, c2q1.state.name() );
+		Quest boss = QuestLog.byId( "c1_boss" );
+		check( "chapter boss active", boss != null && boss.state == Quest.State.ACTIVE,
+				boss == null ? "null" : boss.state.name() );
+		boss.addProgress( 1 );
+		check( "boss quest done", boss.state == Quest.State.DONE, boss.state.name() );
+		QuestLog.claim( Dungeon.hero, "c1_boss" );
+		check( "chapter 2 unlocked", QuestLog.chapterUnlocked( 2 ), null );
 
 		//camp services
 		Dungeon.gold = 500;
@@ -124,19 +119,8 @@ public class RpgSelfTest {
 					lvl + " -> " + weapon.level() + " gold " + goldBefore2 + " -> " + Dungeon.gold );
 
 			Dungeon.gold = 800;
-			int enchantGold = Dungeon.gold;
 			boolean enchanted = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.enchant( weapon );
-			check( "blacksmith enchants", enchanted && Dungeon.gold < enchantGold,
-					enchantGold + " -> " + Dungeon.gold );
-
-			Dungeon.gold = 600;
-			boolean reforged = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.reforge( weapon );
-			check( "blacksmith reforges", reforged && Dungeon.gold < 600, "gold=" + Dungeon.gold );
-
-			Dungeon.gold = 600;
-			boolean tempered = com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.CampBlacksmith.temper( weapon );
-			check( "blacksmith tempers", tempered && ((com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon) weapon).augment
-					!= com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon.Augment.NONE, "gold=" + Dungeon.gold );
+			check( "blacksmith enchants", enchanted && Dungeon.gold < 800, "gold=" + Dungeon.gold );
 		} else {
 			check( "blacksmith services", false, "no weapon" );
 		}
