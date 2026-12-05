@@ -122,6 +122,7 @@ public class Assets {
 		public static final String THEME_2              = "music/theme_2.ogg";
 		public static final String THEME_FINALE         = "music/theme_finale.ogg";
 
+		public static final String CAMP_AMBIENT          = "music/camp_ambient.wav";
 		public static final String SEWERS_1             = "music/sewers_1.ogg";
 		public static final String SEWERS_2             = "music/sewers_2.ogg";
 		public static final String SEWERS_3             = "music/sewers_3.ogg";

@@ -1,7 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.rpg;
 
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndStory;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndRpgStory;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Callback;
 
@@ -27,7 +27,7 @@ public class Dialogue {
 		Game.runOnRenderThread( new Callback() {
 			@Override
 			public void call() {
-				GameScene.show( new WndStory( text ) );
+				GameScene.show( new WndRpgStory( text ) );
 			}
 		} );
 	}
